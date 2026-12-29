@@ -39,7 +39,7 @@ pnpm dev
 
 ## Supabase
 
-1. Run `supabase/migrations/0001_profiles_orders.sql` in the SQL editor.
+1. Run each file in `supabase/migrations/` in the SQL editor, in number order.
 2. Turn on **Anonymous sign-ins** under Authentication > Sign In / Providers.
 3. Put the project URL and publishable key in `.env.local`.
 

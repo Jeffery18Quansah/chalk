@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import gsap from "gsap";
 
 import { TradeDrawing } from "@/components/trade-drawing";
+import ChoiceButton from "@/components/choice-button";
 import { findTrade, trades, type TradeId } from "@/lib/trades";
 import { setupFormSchema } from "@/schemas/setup";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,6 @@ export const Route = createFileRoute("/setup")({
   beforeLoad: ({ context }) => skipIfSetUp(context.queryClient),
   component: SetupPage,
 });
-
-const selectedTile = "bg-brand-soft text-brand-text inset-ring-2 inset-ring-brand-text";
 
 function SetupPage() {
   // state
@@ -88,20 +87,18 @@ function SetupPage() {
             const isSelected = item.id === tradeId;
 
             return (
-              <button
+              <ChoiceButton
                 key={item.id}
-                type="button"
-                aria-pressed={isSelected}
+                selected={isSelected}
                 onClick={() => chooseTrade(item.id)}
                 className={cn(
-                  "grid min-h-11 justify-items-center gap-2 rounded-card bg-surface px-2.5 pt-3.5 pb-3 text-base font-semibold",
+                  "grid justify-items-center gap-2 rounded-card px-2.5 pt-3.5 pb-3 text-base",
                   item.id === "other" && "col-span-2 p-[15px]",
-                  isSelected && selectedTile,
                 )}
               >
                 {item.id !== "other" && <TradeDrawing tradeId={item.id} className="size-[62px]" />}
                 {item.label}
-              </button>
+              </ChoiceButton>
             );
           })}
         </div>
@@ -111,30 +108,22 @@ function SetupPage() {
             <legend className="mb-2 text-[15px] font-semibold">How long does an order usually take?</legend>
             <div className="grid grid-cols-4 gap-2">
               {trade.dayChoices.map((days) => (
-                <button
+                <ChoiceButton
                   key={days}
-                  type="button"
-                  aria-pressed={daysChoice === days}
+                  selected={daysChoice === days}
                   onClick={() => setDaysChoice(days)}
-                  className={cn(
-                    "min-h-12 rounded-input bg-surface py-2 text-[15px] font-semibold tabular-nums",
-                    daysChoice === days && selectedTile,
-                  )}
+                  className="min-h-12 rounded-input py-2 text-[15px] tabular-nums"
                 >
                   {days} days
-                </button>
+                </ChoiceButton>
               ))}
-              <button
-                type="button"
-                aria-pressed={daysChoice === "other"}
+              <ChoiceButton
+                selected={daysChoice === "other"}
                 onClick={() => setDaysChoice("other")}
-                className={cn(
-                  "min-h-12 rounded-input bg-surface py-2 text-[15px] font-semibold",
-                  daysChoice === "other" && selectedTile,
-                )}
+                className="min-h-12 rounded-input py-2 text-[15px]"
               >
                 Other
-              </button>
+              </ChoiceButton>
             </div>
 
             {daysChoice === "other" && (

@@ -17,3 +17,14 @@ export async function ensureUserService(): Promise<string> {
 
   return data.user.id;
 }
+
+/** The signed-in user's id. Screens that call this are behind the setup guard, so there is always one. */
+export async function getUserIdService(): Promise<string> {
+  const supabase = requireSupabase();
+
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error("You're signed out. Reopen Chalk to sign in again.");
+
+  return data.session.user.id;
+}

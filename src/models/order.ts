@@ -34,3 +34,20 @@ export interface OrderModel {
   created_at: string;
   updated_at: string;
 }
+
+/** What the app sends to add an order. owner_id, status and timestamps are filled in by the database. */
+export type NewOrderModel = Pick<
+  OrderModel,
+  | "customer_name"
+  | "item"
+  | "speed"
+  | "source"
+  | "ordered_on"
+  | "due_on"
+  | "photo_path"
+  | "phone"
+  | "details"
+  | "notes"
+  | "price_minor"
+  | "paid_minor"
+>;

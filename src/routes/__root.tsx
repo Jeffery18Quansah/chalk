@@ -2,6 +2,7 @@ import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { supabaseConfigError } from "@/lib/supabase";
+import { Toaster } from "@/components/ui/sonner";
 import ConfigError from "@/components/config-error";
 import RouteError from "@/components/route-error";
 
@@ -17,5 +18,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootLayout() {
   if (supabaseConfigError) return <ConfigError message={supabaseConfigError} />;
 
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <Toaster />
+    </>
+  );
 }
