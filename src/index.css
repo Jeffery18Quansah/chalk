@@ -110,6 +110,19 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-text;
   }
+
+  /* Fields draw their focus ring inside their own edge, so a scroll area or a neighbour can't cut it off. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply -outline-offset-2;
+  }
+
+  /* When a field gets focus, keep it clear of the sticky Save bar and the bottom bar. */
+  html {
+    scroll-padding-top: 24px;
+    scroll-padding-bottom: 180px;
+  }
 }
 
 @layer components {

@@ -5,6 +5,7 @@ import gsap from "gsap";
 
 import type { BoardDay } from "@/lib/order-rules";
 import TallyMarks from "@/components/tally-marks";
+import { shortCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(useGSAP, DrawSVGPlugin);
@@ -42,13 +43,15 @@ export default function WeekBoard({ days, selectedDate, onSelect }: WeekBoardInt
           aria-label={`${day.label}: ${day.count} due${day.rush > 0 ? `, ${day.rush} rush` : ""}`}
           onClick={() => onSelect(day.date)}
           className={cn(
-            "grid min-h-[108px] content-start justify-items-center gap-1.5 rounded-[15px] pt-3.5 pb-3",
+            "grid min-h-[108px] content-start justify-items-center gap-1.5 rounded-[15px] pt-3.5 pb-3 focus-visible:outline-offset-0 focus-visible:outline-white",
             index === 0 && "bg-brand",
             selectedDate === day.date && "inset-ring-2 inset-ring-chalk",
           )}
         >
           <span className="text-xs font-semibold text-[#EBD8E6]">{day.label}</span>
-          <b className="font-display text-[21px] leading-tight tabular-nums">{day.count}</b>
+          <b className={cn("font-display leading-tight tabular-nums", day.count >= 100 ? "text-[16px] leading-[26px]" : "text-[21px]")}>
+            {shortCount(day.count)}
+          </b>
           <TallyMarks count={day.count} rush={day.rush} />
         </button>
       ))}

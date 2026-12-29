@@ -1,3 +1,6 @@
+/** The most photos one order can have. The database allows no more (migration 0004). */
+export const MAX_PHOTOS = 4;
+
 /**
  * Shrinks a photo so its longest side is at most `maxSide` px, as a JPEG.
  * Phone photos are several MB; this keeps uploads quick on a weak signal.

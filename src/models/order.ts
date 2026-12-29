@@ -23,7 +23,8 @@ export interface OrderModel {
   source: OrderSource;
   ordered_on: string;
   due_on: string;
-  photo_path: string | null;
+  /** Storage paths of up to 4 photos. The first is the cover shown in lists. */
+  photo_paths: string[];
   phone: string | null;
   details: string | null;
   notes: string | null;
@@ -44,7 +45,7 @@ export type NewOrderModel = Pick<
   | "source"
   | "ordered_on"
   | "due_on"
-  | "photo_path"
+  | "photo_paths"
   | "phone"
   | "details"
   | "notes"

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import ChoiceButton from "@/components/choice-button";
 import { dayLabel } from "@/lib/due-dates";
+import { shortCount } from "@/lib/format";
 
 interface ReadyByPickerInterface {
   choices: string[];
@@ -23,7 +24,7 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
   const dueText = (date: string) => {
     if (countsFailed) return "";
     if (!counts) return "…";
-    return `${counts[date] ?? 0} due`;
+    return `${shortCount(counts[date] ?? 0)} due`;
   };
 
   const otherValue = otherOpen ? value : null;

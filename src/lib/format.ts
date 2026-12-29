@@ -44,3 +44,8 @@ export function whatsappNumber(phone: string): string | null {
   else if (digits.startsWith("0")) digits = `233${digits.slice(1)}`;
   return digits.length >= 8 ? digits : null;
 }
+
+/** A count that always fits a small space: 1,000 or more shows as "999+". */
+export function shortCount(count: number): string {
+  return count > 999 ? "999+" : String(count);
+}

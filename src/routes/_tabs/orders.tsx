@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import OrderCard from "@/components/order-card";
 import type { OrderModel } from "@/models/order";
 import { longDateOf } from "@/lib/format";
 import { todayIn } from "@/lib/due-dates";
+import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
 const filters = [
@@ -22,6 +23,9 @@ const filters = [
   { value: "ready", label: "Ready" },
   { value: "delivered", label: "Delivered" },
 ] as const;
+
+/** Cards shown at once. More load with "Show more", so a long list stays quick and photos aren't all fetched up front. */
+const PAGE_SIZE = 30;
 
 const searchSchema = z.object({
   show: z.enum(["to_do", "ready", "delivered"]).catch("to_do"),
@@ -46,6 +50,8 @@ function OrdersPage() {
 
   // state
   const [searchText, setSearchText] = useState(q);
+  // How many cards to show, remembered per filter and search so changing either starts again from the top.
+  const [page, setPage] = useState({ list: "", size: PAGE_SIZE });
 
   // hooks
   const { data: profile } = useProfile();
@@ -53,7 +59,10 @@ function OrdersPage() {
   const changeStatus = useStatusWithUndo();
   // Marking an order ready changes it in place at once, so keep only the ones that still match.
   const orders = (ordersQuery.data ?? []).filter((order) => order.status === show);
-  const photoUrls = usePhotoUrls(orders.map((order) => order.photo_path));
+  const list = `${show}|${q}`;
+  const pageSize = page.list === list ? page.size : PAGE_SIZE;
+  const visible = orders.slice(0, pageSize);
+  const photoUrls = usePhotoUrls(visible.map((order) => order.photo_paths[0] ?? null));
 
   // effect
   useEffect(() => {
@@ -142,19 +151,35 @@ function OrdersPage() {
         ) : (
           <>
             {ordersQuery.isError && <p className="mb-4 text-sm text-ink-soft">No connection. Showing your saved orders.</p>}
-            {orders.map((order) => (
+            <p className="mb-4 text-sm text-ink-soft tabular-nums">
+              {orders.length === 1 ? "1 order" : `${orders.length} orders`}
+            </p>
+            {visible.map((order) => (
               <OrderCard
                 key={order.id}
                 order={order}
                 itemWord={profile.item_word}
-                photoUrl={order.photo_path ? photoUrls.data?.[order.photo_path] : undefined}
+                photoUrl={order.photo_paths[0] ? photoUrls.data?.[order.photo_paths[0]] : undefined}
                 note={noteFor(order)}
                 noteIsLate={isLate(order, today)}
                 action={actionFor(order)}
               />
             ))}
+            {visible.length < orders.length && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic();
+                  setPage({ list, size: pageSize + PAGE_SIZE });
+                }}
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-line font-semibold text-brand-text active:scale-[0.98] active:bg-brand-soft"
+              >
+                Show more ({orders.length - visible.length} left)
+                <CaretDownIcon size={18} weight="bold" aria-hidden="true" />
+              </button>
+            )}
             {show === "delivered" && orders.length === 200 && (
-              <p className="mt-2 text-center text-sm text-ink-soft">Showing the latest 200. Search to find older ones.</p>
+              <p className="mt-4 text-center text-sm text-ink-soft">Showing the latest 200. Search to find older ones.</p>
             )}
           </>
         )}

@@ -12,7 +12,7 @@ import ChoiceButton from "@/components/choice-button";
 import { addOrderFormSchema } from "@/schemas/order";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
-import { shrinkPhoto } from "@/lib/photo";
+import { MAX_PHOTOS, shrinkPhoto } from "@/lib/photo";
 import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
@@ -42,10 +42,8 @@ interface Draft {
   paid: string;
 }
 
-interface Photo {
-  blob: Blob;
-  url: string;
-}
+/** A photo on the form: one already saved (its storage path), or a new one waiting to upload. */
+type FormPhoto = { key: string; path: string } | { key: string; blob: Blob; url: string };
 
 const moreFields = ["item", "details", "phone", "notes", "price", "paid"];
 
@@ -100,15 +98,17 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           paid: "",
         },
   );
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [photos, setPhotos] = useState<FormPhoto[]>(() => (order?.photo_paths ?? []).map((path) => ({ key: path, path })));
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(() => Boolean(order && (order.item || order.details || order.phone || order.notes || order.price_minor !== null)));
   const [showErrors, setShowErrors] = useState(false);
 
   // hooks
   const scope = useRef<HTMLDivElement>(null);
-  const savedPhoto = usePhotoUrls([order?.photo_path ?? null]);
+  const savedPhotoUrls = usePhotoUrls(order?.photo_paths ?? []);
+  const latestPhotos = useRef(photos);
   const dueCounts = useDueCounts(today);
   const createOrder = useCreateOrder();
   const updateOrder = useUpdateOrder();
@@ -129,22 +129,27 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
     dueCounts.data && order?.status === "to_do"
       ? { ...dueCounts.data, [order.due_on]: Math.max(0, (dueCounts.data[order.due_on] ?? 0) - 1) }
       : dueCounts.data;
-  const photoUrl = photo?.url ?? (order?.photo_path ? savedPhoto.data?.[order.photo_path] : undefined) ?? null;
+  const pickerPhotos = photos.map((photo) => ({ key: photo.key, url: "url" in photo ? photo.url : savedPhotoUrls.data?.[photo.path] }));
 
   // effect
   useEffect(() => {
-    // Free the photo preview's memory when it changes or the screen closes.
+    latestPhotos.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    // Free the new photos' previews when the screen closes.
     return () => {
-      if (photo) URL.revokeObjectURL(photo.url);
+      for (const photo of latestPhotos.current) if ("url" in photo) URL.revokeObjectURL(photo.url);
     };
-  }, [photo]);
+  }, []);
 
   useGSAP(
     () => {
       if (!showMore) return;
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from("[data-more]", { height: 0, opacity: 0, duration: 0.25, ease: "power2.out", clearProps: "height" });
+        gsap.set("[data-more]", { overflow: "hidden" });
+        gsap.from("[data-more]", { height: 0, opacity: 0, duration: 0.25, ease: "power2.out", clearProps: "height,overflow" });
       });
       mm.add("(prefers-reduced-motion: reduce)", () => {
         gsap.from("[data-more]", { opacity: 0, duration: 0.2 });
@@ -161,16 +166,31 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
     setDraft((current) => ({ ...current, speed, dueOn: speed === "standard" ? choicesFor("standard")[0] : null }));
   };
 
-  const pickPhoto = (file: File) => {
+  const pickPhotos = (files: File[]) => {
+    const room = MAX_PHOTOS - photos.length;
+    const chosen = files.slice(0, room);
     setPhotoBusy(true);
     setPhotoError(null);
-    shrinkPhoto(file)
-      .then((blob) => {
+    setPhotoNote(files.length > room ? `Only ${MAX_PHOTOS} photos fit on an order, so the first ${room} were added.` : null);
+
+    Promise.all(chosen.map((file) => shrinkPhoto(file)))
+      .then((blobs) => {
         haptic();
-        setPhoto({ blob, url: URL.createObjectURL(blob) });
+        const added = blobs.map((blob) => ({ key: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) }));
+        setPhotos((current) => [...current, ...added].slice(0, MAX_PHOTOS));
       })
       .catch((error: Error) => setPhotoError(error.message))
       .finally(() => setPhotoBusy(false));
+  };
+
+  const removePhoto = (key: string) => {
+    haptic();
+    setPhotoNote(null);
+    setPhotos((current) => {
+      const removed = current.find((photo) => photo.key === key);
+      if (removed && "url" in removed) URL.revokeObjectURL(removed.url);
+      return current.filter((photo) => photo.key !== key);
+    });
   };
 
   const submit = () => {
@@ -198,7 +218,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
 
     if (order) {
       updateOrder.mutate(
-        { order, changes: fields, photo: photo?.blob ?? null },
+        { order, changes: fields, photos: photos.map((photo) => ("path" in photo ? photo.path : photo.blob)) },
         {
           onError: () => haptic("warning"),
           onSuccess: () => {
@@ -212,7 +232,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
     }
 
     createOrder.mutate(
-      { photo: photo?.blob ?? null, order: { ...fields, ordered_on: today } },
+      { photos: photos.flatMap((photo) => ("blob" in photo ? [photo.blob] : [])), order: { ...fields, ordered_on: today } },
       {
         onError: () => haptic("warning"),
         onSuccess: () => {
@@ -240,7 +260,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
       </header>
 
       <main className="flex-1 px-6 pb-10">
-        <PhotoPicker photoUrl={photoUrl} busy={photoBusy} error={photoError} onPick={pickPhoto} />
+        <PhotoPicker photos={pickerPhotos} busy={photoBusy} error={photoError} note={photoNote} onPick={pickPhotos} onRemove={removePhoto} />
 
         <TextField
           id="customer"
@@ -289,7 +309,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
         <SourceChips value={draft.source} onChange={(source) => update("source", source)} />
 
         {showMore ? (
-          <div data-more className="overflow-hidden">
+          <div data-more>
             <TextField
               id="item"
               label="What is it?"

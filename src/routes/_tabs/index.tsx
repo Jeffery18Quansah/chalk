@@ -38,7 +38,7 @@ function TodayPage() {
   const openOrders = useOpenOrders();
   const changeStatus = useStatusWithUndo();
   const orders = openOrders.data ?? [];
-  const photoUrls = usePhotoUrls(orders.map((order) => order.photo_path));
+  const photoUrls = usePhotoUrls(orders.map((order) => order.photo_paths[0] ?? null));
 
   // routes or navigation
   const { day } = Route.useSearch();

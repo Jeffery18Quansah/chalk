@@ -5,20 +5,22 @@ import type { NewOrderModel } from "@/models/order";
 import { getUserIdService } from "@/services/auth";
 
 interface CreateOrderInput {
-  order: Omit<NewOrderModel, "photo_path">;
-  photo: Blob | null;
+  order: Omit<NewOrderModel, "photo_paths">;
+  /** Shrunk photos in the order they should appear. The first is the cover. */
+  photos: Blob[];
 }
 
-/** Uploads the photo (if any), then saves the order. If the order fails, the photo is removed again. */
+/** Uploads the photos, then saves the order. If the order fails, the photos are removed again. */
 export const useCreateOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ order, photo }: CreateOrderInput) => {
-      const photoPath = photo ? await uploadOrderPhotoService(await getUserIdService(), photo) : null;
+    mutationFn: async ({ order, photos }: CreateOrderInput) => {
+      const ownerId = await getUserIdService();
+      const paths = await Promise.all(photos.map((photo) => uploadOrderPhotoService(ownerId, photo)));
 
-      return createOrderService({ ...order, photo_path: photoPath }).catch((error: unknown) => {
-        if (photoPath) void deleteOrderPhotoService(photoPath).catch(() => undefined);
+      return createOrderService({ ...order, photo_paths: paths }).catch((error: unknown) => {
+        for (const path of paths) void deleteOrderPhotoService(path).catch(() => undefined);
         throw error;
       });
     },

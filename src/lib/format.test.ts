@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMoney, longDate, paidText, whatsappNumber } from "./format";
+import { formatMoney, longDate, paidText, shortCount, whatsappNumber } from "./format";
 
 describe("formatMoney", () => {
   it("shows cedis, with pesewas only when there are some", () => {
@@ -37,5 +37,18 @@ describe("whatsappNumber", () => {
   it("returns null for something too short to be a number", () => {
     expect(whatsappNumber("12")).toBeNull();
     expect(whatsappNumber("")).toBeNull();
+  });
+});
+
+describe("shortCount", () => {
+  it("shows counts up to 999 in full", () => {
+    expect(shortCount(0)).toBe("0");
+    expect(shortCount(100)).toBe("100");
+    expect(shortCount(999)).toBe("999");
+  });
+
+  it("caps bigger counts so they fit a day on the board", () => {
+    expect(shortCount(1000)).toBe("999+");
+    expect(shortCount(25000)).toBe("999+");
   });
 });

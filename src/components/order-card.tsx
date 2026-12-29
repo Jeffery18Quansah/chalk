@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { ImagesIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 import gsap from "gsap";
 
@@ -47,13 +48,22 @@ export default function OrderCard({ order, photoUrl, itemWord, note, noteIsLate,
   };
 
   return (
-    <article ref={cardRef} className="mb-3 flex items-center gap-3.5 rounded-card bg-surface p-3.5 transition-transform duration-150 has-[a:active]:scale-[0.985]">
+    <article ref={cardRef} className="mb-3 flex items-center gap-3.5 rounded-card bg-surface p-3.5 transition-transform duration-150 has-[a:active]:scale-[0.985] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand-text">
       <Link
         to={paths.orders.detailRoute}
         params={{ orderId: order.id }}
-        className="flex min-w-0 flex-1 items-center gap-4 rounded-[13px]"
+        className="flex min-w-0 flex-1 items-center gap-4 rounded-[13px] focus-visible:outline-none"
       >
-        <OrderPhoto url={photoUrl} customerName={order.customer_name} className="h-[68px] w-[60px] rounded-[13px] text-base" />
+        <span className="relative shrink-0">
+          <OrderPhoto url={photoUrl} customerName={order.customer_name} className="h-[68px] w-[60px] rounded-[13px] text-base" />
+          {order.photo_paths.length > 1 && (
+            <span className="absolute right-1 bottom-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-px text-[11px] font-semibold text-white tabular-nums">
+              <ImagesIcon size={11} weight="bold" aria-hidden="true" />
+              {order.photo_paths.length}
+              <span className="sr-only"> photos</span>
+            </span>
+          )}
+        </span>
         <span className="min-w-0">
           <strong className="line-clamp-2 text-base leading-snug font-semibold break-words">{title}</strong>
           <small className="mt-1 block truncate text-sm text-ink-soft">{order.customer_name}</small>

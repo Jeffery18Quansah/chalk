@@ -14,6 +14,7 @@ import { sourceLabel } from "@/lib/sources";
 import { todayIn } from "@/lib/due-dates";
 import { paths } from "@/paths";
 
+import PhotoGallery from "./-order-details/photo-gallery";
 import DaysStrip from "./-order-details/days-strip";
 
 export const Route = createFileRoute("/orders/$orderId")({
@@ -30,7 +31,7 @@ function OrderDetailsPage() {
   const { orderId } = Route.useParams();
   const orderQuery = useOrder(orderId);
   const order = orderQuery.data;
-  const photoUrls = usePhotoUrls([order?.photo_path ?? null]);
+  const photoUrls = usePhotoUrls(order?.photo_paths ?? []);
   const changeStatus = useStatusWithUndo();
 
   // routes or navigation
@@ -114,12 +115,16 @@ function OrderDetailsPage() {
       {header}
 
       <main className="flex-1 px-6 pb-10">
-        <OrderPhoto
-          url={order.photo_path ? photoUrls.data?.[order.photo_path] : undefined}
-          customerName={order.customer_name}
-          alt={`Photo of ${title}`}
-          className="h-[230px] w-full rounded-sheet text-[48px]"
-        />
+        {order.photo_paths.length > 1 ? (
+          <PhotoGallery paths={order.photo_paths} urls={photoUrls.data} title={title} />
+        ) : (
+          <OrderPhoto
+            url={order.photo_paths[0] ? photoUrls.data?.[order.photo_paths[0]] : undefined}
+            customerName={order.customer_name}
+            alt={`Photo of ${title}`}
+            className="h-[230px] w-full rounded-sheet text-[48px]"
+          />
+        )}
 
         <h1 className="type-order-name mt-7 mb-1.5">{title}</h1>
         <p className="text-ink-soft">

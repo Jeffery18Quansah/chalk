@@ -6,27 +6,31 @@ import { getUserIdService } from "@/services/auth";
 
 interface UpdateOrderInput {
   order: OrderModel;
-  changes: Omit<NewOrderModel, "photo_path" | "ordered_on">;
-  /** A new photo, or null to keep the current one. */
-  photo: Blob | null;
+  changes: Omit<NewOrderModel, "photo_paths" | "ordered_on">;
+  /** The photos to keep, in order: a string is a photo already saved (its path), a Blob is a new one to upload. */
+  photos: (string | Blob)[];
 }
 
-/** Saves an edited order. A new photo replaces the old one, which is removed once the save works. */
+/**
+ * Saves an edited order. New photos are uploaded first; photos that were removed are deleted
+ * only once the save works, so a failed save never loses a photo.
+ */
 export const useUpdateOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ order, changes, photo }: UpdateOrderInput) => {
-      const newPath = photo ? await uploadOrderPhotoService(await getUserIdService(), photo) : null;
+    mutationFn: async ({ order, changes, photos }: UpdateOrderInput) => {
+      const ownerId = await getUserIdService();
+      const paths = await Promise.all(photos.map((photo) => (typeof photo === "string" ? photo : uploadOrderPhotoService(ownerId, photo))));
+      const uploaded = paths.filter((path) => !order.photo_paths.includes(path));
 
-      const saved = await updateOrderService(order.id, { ...changes, ...(newPath ? { photo_path: newPath } : {}) }).catch(
-        (error: unknown) => {
-          if (newPath) void deleteOrderPhotoService(newPath).catch(() => undefined);
-          throw error;
-        },
-      );
+      const saved = await updateOrderService(order.id, { ...changes, photo_paths: paths }).catch((error: unknown) => {
+        for (const path of uploaded) void deleteOrderPhotoService(path).catch(() => undefined);
+        throw error;
+      });
 
-      if (newPath && order.photo_path) void deleteOrderPhotoService(order.photo_path).catch(() => undefined);
+      const removed = order.photo_paths.filter((path) => !paths.includes(path));
+      for (const path of removed) void deleteOrderPhotoService(path).catch(() => undefined);
       return saved;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),

@@ -17,7 +17,7 @@ function order(overrides: Partial<OrderModel>): OrderModel {
     source: "other",
     ordered_on: "2026-12-24",
     due_on: today,
-    photo_path: null,
+    photo_paths: [],
     phone: null,
     details: null,
     notes: null,
