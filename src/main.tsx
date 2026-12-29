@@ -5,11 +5,17 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/figtree";
 import { StrictMode } from "react";
 
+import RouteError from "./components/route-error";
 import { queryClient } from "./lib/query-client";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 
-const router = createRouter({ routeTree, defaultPreload: "intent" });
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  defaultPreload: "intent",
+  defaultErrorComponent: RouteError,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -19,3 +19,9 @@ export const supabaseConfigError =
  * It is null when the keys are missing: check supabaseConfigError before using it.
  */
 export const supabase = url && key ? createClient(url, key) : null;
+
+/** For services: the client, or a clear error if the keys are missing. */
+export function requireSupabase() {
+  if (!supabase) throw new Error(supabaseConfigError ?? "Supabase is not set up.");
+  return supabase;
+}

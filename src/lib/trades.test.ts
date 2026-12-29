@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { trades } from "./trades";
+import { findTrade, trades } from "./trades";
 
 describe("trades", () => {
   it("has one row per trade with a unique id", () => {
@@ -15,8 +15,15 @@ describe("trades", () => {
     }
   });
 
+  it("offers the usual days as one of three quick choices", () => {
+    for (const trade of trades) {
+      expect(trade.dayChoices).toHaveLength(3);
+      expect(trade.dayChoices).toContain(trade.usualDays);
+    }
+  });
+
   it("matches the starting values in the brief", () => {
-    const cakes = trades.find((trade) => trade.id === "cakes");
-    expect(cakes).toMatchObject({ itemWord: "Cake order", detailsLabel: "Size, flavour and message", usualDays: 3 });
+    expect(findTrade("cakes")).toMatchObject({ itemWord: "Cake order", detailsLabel: "Size, flavour and message", usualDays: 3 });
+    expect(findTrade("furniture")).toMatchObject({ usualDays: 14 });
   });
 });
