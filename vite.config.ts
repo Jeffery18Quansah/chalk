@@ -8,7 +8,8 @@ import path from "node:path";
 export default defineConfig({
   plugins: [
     // Must come before react(): it writes src/routeTree.gen.ts from the files in src/routes.
-    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    // Skipped in tests: it watches src/routes and could overwrite a file being edited.
+    !process.env.VITEST && tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     tailwindcss(),
     // Makes the app installable and lets it open with no signal.

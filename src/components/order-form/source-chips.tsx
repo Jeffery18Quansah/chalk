@@ -1,15 +1,6 @@
 import ChoiceButton from "@/components/choice-button";
 import type { OrderSource } from "@/models/order";
-
-const sources: { value: OrderSource; label: string }[] = [
-  { value: "snapchat", label: "Snapchat" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "instagram", label: "Instagram" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "call", label: "Call" },
-  { value: "in_person", label: "In person" },
-  { value: "other", label: "Other" },
-];
+import { sources } from "@/lib/sources";
 
 interface SourceChipsInterface {
   value: OrderSource | null;

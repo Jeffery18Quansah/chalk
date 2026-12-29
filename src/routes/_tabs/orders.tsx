@@ -1,11 +1,149 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 
-import PlaceholderPage from "@/components/placeholder-page";
+import { useOrders, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
+import OrderCardSkeleton from "@/components/order-card-skeleton";
+import { dueNote, isLate } from "@/lib/order-rules";
+import ChoiceButton from "@/components/choice-button";
+import { buttonVariants } from "@/components/ui/button";
+import ErrorPanel from "@/components/error-panel";
+import OrderCard from "@/components/order-card";
+import type { OrderModel } from "@/models/order";
+import { longDateOf } from "@/lib/format";
+import { todayIn } from "@/lib/due-dates";
+import { paths } from "@/paths";
+
+const filters = [
+  { value: "to_do", label: "To do" },
+  { value: "ready", label: "Ready" },
+  { value: "delivered", label: "Delivered" },
+] as const;
+
+const searchSchema = z.object({
+  show: z.enum(["to_do", "ready", "delivered"]).catch("to_do"),
+  q: z.string().catch(""),
+});
 
 export const Route = createFileRoute("/_tabs/orders")({
+  validateSearch: searchSchema,
   component: OrdersPage,
 });
 
+const emptyText = {
+  to_do: "Nothing to do.",
+  ready: "Nothing waiting to be handed over.",
+  delivered: "Nothing delivered yet.",
+};
+
 function OrdersPage() {
-  return <PlaceholderPage title="Orders" />;
+  // routes or navigation
+  const { show, q } = Route.useSearch();
+  const navigate = useNavigate({ from: "/orders" });
+
+  // state
+  const [searchText, setSearchText] = useState(q);
+
+  // hooks
+  const { data: profile } = useProfile();
+  const ordersQuery = useOrders(show, q);
+  const changeStatus = useStatusWithUndo();
+  // Marking an order ready changes it in place at once, so keep only the ones that still match.
+  const orders = (ordersQuery.data ?? []).filter((order) => order.status === show);
+  const photoUrls = usePhotoUrls(orders.map((order) => order.photo_path));
+
+  // effect
+  useEffect(() => {
+    // Search a moment after typing stops, not on every key.
+    const timer = window.setTimeout(() => {
+      if (searchText.trim() !== q) void navigate({ search: (prev) => ({ ...prev, q: searchText.trim() }), replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchText, q, navigate]);
+
+  if (!profile) return null;
+
+  // variables
+  const today = todayIn(profile.timezone);
+
+  // functions
+  const noteFor = (order: OrderModel) => {
+    if (order.status === "delivered") return order.delivered_at ? `Delivered ${longDateOf(order.delivered_at, profile.timezone)}` : "Delivered";
+    return dueNote(order, today);
+  };
+
+  const actionFor = (order: OrderModel) => {
+    if (order.status === "to_do") return { label: "Ready", onClick: () => changeStatus(order, "ready") };
+    if (order.status === "ready") return { label: "Delivered", onClick: () => changeStatus(order, "delivered") };
+    return undefined;
+  };
+
+  return (
+    <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-6">
+      <h1 className="type-headline">Orders</h1>
+
+      <div className="relative mt-4">
+        <MagnifyingGlassIcon size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
+        <input
+          type="search"
+          aria-label="Search orders"
+          placeholder="Search name, phone or details"
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          enterKeyHint="search"
+          className="h-[52px] w-full rounded-input bg-surface pr-4 pl-11 text-[17px] placeholder:text-ink-faint"
+        />
+      </div>
+
+      <div role="group" aria-label="Show" className="mt-3 grid grid-cols-3 gap-2">
+        {filters.map((filter) => (
+          <ChoiceButton
+            key={filter.value}
+            selected={show === filter.value}
+            onClick={() => void navigate({ search: (prev) => ({ ...prev, show: filter.value }), replace: true })}
+            className="h-11 rounded-full text-[15px]"
+          >
+            {filter.label}
+          </ChoiceButton>
+        ))}
+      </div>
+
+      <div className="mt-5">
+        {ordersQuery.isPending ? (
+          <OrderCardSkeleton />
+        ) : ordersQuery.isError && !ordersQuery.data ? (
+          <ErrorPanel title="Couldn't load your orders." onRetry={() => void ordersQuery.refetch()} />
+        ) : orders.length === 0 ? (
+          <div className="mt-8 text-center">
+            <p className="text-ink-soft">{q ? `No orders match “${q}”.` : emptyText[show]}</p>
+            {!q && show === "to_do" && (
+              <Link to={paths.orders.add} className={buttonVariants({ className: "mt-4 w-full text-[17px]" })}>
+                <PlusIcon size={20} weight="bold" aria-hidden="true" />
+                Add order
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
+            {ordersQuery.isError && <p className="mb-3 text-sm text-ink-soft">No connection. Showing your saved orders.</p>}
+            {orders.map((order) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                itemWord={profile.item_word}
+                photoUrl={order.photo_path ? photoUrls.data?.[order.photo_path] : undefined}
+                note={noteFor(order)}
+                noteIsLate={isLate(order, today)}
+                action={actionFor(order)}
+              />
+            ))}
+            {show === "delivered" && orders.length === 200 && (
+              <p className="mt-2 text-center text-sm text-ink-soft">Showing the latest 200. Search to find older ones.</p>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
 }

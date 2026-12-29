@@ -37,3 +37,19 @@ export async function saveProfileService(input: SaveProfileInput): Promise<Profi
 
   return data;
 }
+
+export type ProfileChanges = Partial<
+  Pick<
+    ProfileModel,
+    "business_name" | "item_word" | "details_label" | "usual_days" | "working_days" | "morning_hour" | "evening_hour" | "evening_nudge" | "timezone"
+  >
+>;
+
+export async function updateProfileService(ownerId: string, changes: ProfileChanges): Promise<ProfileModel> {
+  const supabase = requireSupabase();
+
+  const { data, error } = await supabase.from("profiles").update(changes).eq("owner_id", ownerId).select("*").single<ProfileModel>();
+  if (error) throw error;
+
+  return data;
+}

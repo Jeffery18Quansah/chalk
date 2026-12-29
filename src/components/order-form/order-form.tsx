@@ -5,11 +5,11 @@ import { useGSAP } from "@gsap/react";
 import { toast } from "sonner";
 import gsap from "gsap";
 
-import type { OrderSource, OrderSpeed } from "@/models/order";
+import { useCreateOrder, useDueCounts, usePhotoUrls, useUpdateOrder } from "@/hooks";
+import type { OrderModel, OrderSource, OrderSpeed } from "@/models/order";
 import { readyByChoices, todayIn } from "@/lib/due-dates";
 import ChoiceButton from "@/components/choice-button";
 import { addOrderFormSchema } from "@/schemas/order";
-import { useCreateOrder, useDueCounts } from "@/hooks";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
 import { shrinkPhoto } from "@/lib/photo";
@@ -22,8 +22,10 @@ import TextField from "./text-field";
 
 gsap.registerPlugin(useGSAP);
 
-interface AddOrderFormInterface {
+interface OrderFormInterface {
   profile: ProfileModel;
+  /** The order being edited. Leave out to add a new one. */
+  order?: OrderModel;
 }
 
 interface Draft {
@@ -46,46 +48,78 @@ interface Photo {
 
 const moreFields = ["item", "details", "phone", "notes", "price", "paid"];
 
-export default function AddOrderForm({ profile }: AddOrderFormInterface) {
+function moneyText(minor: number | null): string {
+  return minor === null ? "" : String(minor / 100);
+}
+
+/** Add order and Edit order. Everything typed stays on screen if saving fails. */
+export default function OrderForm({ profile, order }: OrderFormInterface) {
   // variables
+  const isEdit = Boolean(order);
   const today = todayIn(profile.timezone);
+  // A standard order's date counts from the day it was ordered.
+  const standardFrom = order?.ordered_on ?? today;
   const choicesFor = (speed: OrderSpeed) =>
-    readyByChoices({ speed, today, usualDays: profile.usual_days, workingDays: profile.working_days });
+    readyByChoices({ speed, today: speed === "standard" ? standardFrom : today, usualDays: profile.usual_days, workingDays: profile.working_days });
 
   // state
-  const [draft, setDraft] = useState<Draft>(() => ({
-    customerName: "",
-    speed: "standard",
-    dueOn: choicesFor("standard")[0],
-    source: null,
-    item: "",
-    details: "",
-    phone: "",
-    notes: "",
-    price: "",
-    paid: "",
-  }));
+  const [draft, setDraft] = useState<Draft>(() =>
+    order
+      ? {
+          customerName: order.customer_name,
+          speed: order.speed,
+          dueOn: order.due_on,
+          source: order.source === "other" || order.source === "link" ? null : order.source,
+          item: order.item ?? "",
+          details: order.details ?? "",
+          phone: order.phone ?? "",
+          notes: order.notes ?? "",
+          price: moneyText(order.price_minor),
+          paid: moneyText(order.paid_minor),
+        }
+      : {
+          customerName: "",
+          speed: "standard",
+          dueOn: choicesFor("standard")[0],
+          source: null,
+          item: "",
+          details: "",
+          phone: "",
+          notes: "",
+          price: "",
+          paid: "",
+        },
+  );
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [showMore, setShowMore] = useState(false);
+  const [showMore, setShowMore] = useState(() => Boolean(order && (order.item || order.details || order.phone || order.notes || order.price_minor !== null)));
   const [showErrors, setShowErrors] = useState(false);
 
   // hooks
   const scope = useRef<HTMLDivElement>(null);
+  const savedPhoto = usePhotoUrls([order?.photo_path ?? null]);
   const dueCounts = useDueCounts(today);
   const createOrder = useCreateOrder();
+  const updateOrder = useUpdateOrder();
 
   // routes or navigation
   const navigate = useNavigate();
 
   // variables
+  const save = isEdit ? updateOrder : createOrder;
   const choices = choicesFor(draft.speed);
-  const parsed = addOrderFormSchema.safeParse({ ...draft, source: draft.source ?? "other" });
+  const parsed = addOrderFormSchema.safeParse({ ...draft, source: draft.source ?? (order?.source === "link" ? "link" : "other") });
   const errors: Record<string, string> = {};
   if (showErrors && !parsed.success) {
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
   }
+  // When editing, don't count this order in its own date.
+  const counts =
+    dueCounts.data && order?.status === "to_do"
+      ? { ...dueCounts.data, [order.due_on]: Math.max(0, (dueCounts.data[order.due_on] ?? 0) - 1) }
+      : dueCounts.data;
+  const photoUrl = photo?.url ?? (order?.photo_path ? savedPhoto.data?.[order.photo_path] : undefined) ?? null;
 
   // effect
   useEffect(() => {
@@ -126,7 +160,7 @@ export default function AddOrderForm({ profile }: AddOrderFormInterface) {
       .finally(() => setPhotoBusy(false));
   };
 
-  const save = () => {
+  const submit = () => {
     if (!parsed.success) {
       setShowErrors(true);
       if (parsed.error.issues.some((issue) => moreFields.includes(String(issue.path[0])))) setShowMore(true);
@@ -134,23 +168,34 @@ export default function AddOrderForm({ profile }: AddOrderFormInterface) {
     }
 
     const form = parsed.data;
-    createOrder.mutate(
-      {
-        photo: photo?.blob ?? null,
-        order: {
-          customer_name: form.customerName,
-          item: form.item,
-          speed: form.speed,
-          source: form.source,
-          ordered_on: today,
-          due_on: form.dueOn,
-          phone: form.phone,
-          details: form.details,
-          notes: form.notes,
-          price_minor: form.price,
-          paid_minor: form.paid,
+    const fields = {
+      customer_name: form.customerName,
+      item: form.item,
+      speed: form.speed,
+      source: form.source,
+      due_on: form.dueOn,
+      phone: form.phone,
+      details: form.details,
+      notes: form.notes,
+      price_minor: form.price,
+      paid_minor: form.paid,
+    };
+
+    if (order) {
+      updateOrder.mutate(
+        { order, changes: fields, photo: photo?.blob ?? null },
+        {
+          onSuccess: () => {
+            toast("Changes saved");
+            void navigate({ to: paths.orders.detailRoute, params: { orderId: order.id }, replace: true });
+          },
         },
-      },
+      );
+      return;
+    }
+
+    createOrder.mutate(
+      { photo: photo?.blob ?? null, order: { ...fields, ordered_on: today } },
       {
         onSuccess: () => {
           toast("Order saved");
@@ -163,14 +208,20 @@ export default function AddOrderForm({ profile }: AddOrderFormInterface) {
   return (
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="flex items-center gap-1.5 px-3 pt-[calc(env(safe-area-inset-top)+20px)] pb-2">
-        <Link to={paths.today} aria-label="Back" className="grid size-11 place-items-center rounded-full">
-          <CaretLeftIcon size={24} aria-hidden="true" />
-        </Link>
-        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">Add order</h1>
+        {order ? (
+          <Link to={paths.orders.detailRoute} params={{ orderId: order.id }} aria-label="Back" className="grid size-11 place-items-center rounded-full">
+            <CaretLeftIcon size={24} aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link to={paths.today} aria-label="Back" className="grid size-11 place-items-center rounded-full">
+            <CaretLeftIcon size={24} aria-hidden="true" />
+          </Link>
+        )}
+        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">{isEdit ? "Edit order" : "Add order"}</h1>
       </header>
 
       <main className="flex-1 px-5 pb-4">
-        <PhotoPicker photoUrl={photo?.url ?? null} busy={photoBusy} error={photoError} onPick={pickPhoto} />
+        <PhotoPicker photoUrl={photoUrl} busy={photoBusy} error={photoError} onPick={pickPhoto} />
 
         <TextField
           id="customer"
@@ -210,7 +261,7 @@ export default function AddOrderForm({ profile }: AddOrderFormInterface) {
           today={today}
           value={draft.dueOn}
           onChange={(date) => update("dueOn", date)}
-          counts={dueCounts.data}
+          counts={counts}
           countsFailed={dueCounts.isError}
           onRetryCounts={() => void dueCounts.refetch()}
           error={errors.dueOn}
@@ -274,14 +325,14 @@ export default function AddOrderForm({ profile }: AddOrderFormInterface) {
       </main>
 
       <div className="sticky bottom-0 grid gap-2.5 bg-page px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
-        {createOrder.isError && (
+        {save.isError && (
           <div role="alert" className="rounded-card bg-late-soft p-4 text-late">
             <p className="font-semibold">Couldn't save. Everything you typed is still here.</p>
-            <p className="mt-1 text-sm break-words">{createOrder.error.message}</p>
+            <p className="mt-1 text-sm break-words">{save.error.message}</p>
           </div>
         )}
-        <Button className="w-full text-[17px]" onClick={save} disabled={createOrder.isPending || photoBusy}>
-          {createOrder.isPending ? "Saving…" : createOrder.isError ? "Try again" : "Save order"}
+        <Button className="w-full text-[17px]" onClick={submit} disabled={save.isPending || photoBusy}>
+          {save.isPending ? "Saving…" : save.isError ? "Try again" : isEdit ? "Save changes" : "Save order"}
         </Button>
       </div>
     </div>

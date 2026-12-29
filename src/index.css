@@ -111,15 +111,15 @@
 
 @layer components {
   /* Type roles from DESIGN.md. */
-  .text-headline {
+  .type-headline {
     @apply font-display text-[34px] leading-tight font-bold tracking-[-0.02em];
   }
 
-  .text-order-name {
+  .type-order-name {
     @apply font-display text-[26px] leading-tight font-bold;
   }
 
-  .text-section {
+  .type-section {
     @apply font-display text-[20px] leading-snug font-semibold;
   }
 }

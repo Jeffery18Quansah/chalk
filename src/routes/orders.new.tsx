@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import OrderForm from "@/components/order-form/order-form";
 import { requireProfile } from "@/lib/guards";
 import { useProfile } from "@/hooks";
-
-import AddOrderForm from "./-add-order/add-order-form";
 
 export const Route = createFileRoute("/orders/new")({
   beforeLoad: ({ context }) => requireProfile(context.queryClient),
@@ -17,5 +16,5 @@ function AddOrderPage() {
   // The guard has already loaded the profile, so this only waits on the very first frame.
   if (!profile) return null;
 
-  return <AddOrderForm profile={profile} />;
+  return <OrderForm profile={profile} />;
 }

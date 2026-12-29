@@ -1,11 +1,258 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import PlaceholderPage from "@/components/placeholder-page";
+import TextField from "@/components/order-form/text-field";
+import { settingsFormSchema } from "@/schemas/settings";
+import ChoiceButton from "@/components/choice-button";
+import type { ProfileModel, Weekday } from "@/models/profile";
+import { useProfile, useUpdateProfile } from "@/hooks";
+import { Button } from "@/components/ui/button";
+import { todayIn } from "@/lib/due-dates";
+import { cn } from "@/lib/utils";
+
+import ExportButton from "./-settings/export-button";
 
 export const Route = createFileRoute("/_tabs/settings")({
   component: SettingsPage,
 });
 
 function SettingsPage() {
-  return <PlaceholderPage title="Settings" />;
+  // hooks
+  const { data: profile } = useProfile();
+
+  if (!profile) return null;
+
+  // Keyed by updated_at so the form starts fresh from the saved profile after each save.
+  return <SettingsForm key={profile.updated_at} profile={profile} />;
+}
+
+interface Draft {
+  businessName: string;
+  itemWord: string;
+  detailsLabel: string;
+  usualDays: string;
+  workingDays: Weekday[];
+  morningHour: number;
+  eveningHour: number;
+  eveningNudge: boolean;
+  timezone: string;
+}
+
+const weekdays: { value: Weekday; short: string; long: string }[] = [
+  { value: 1, short: "Mon", long: "Monday" },
+  { value: 2, short: "Tue", long: "Tuesday" },
+  { value: 3, short: "Wed", long: "Wednesday" },
+  { value: 4, short: "Thu", long: "Thursday" },
+  { value: 5, short: "Fri", long: "Friday" },
+  { value: 6, short: "Sat", long: "Saturday" },
+  { value: 0, short: "Sun", long: "Sunday" },
+];
+
+const hours = Array.from({ length: 24 }, (_, hour) => hour);
+
+function draftFrom(profile: ProfileModel): Draft {
+  return {
+    businessName: profile.business_name ?? "",
+    itemWord: profile.item_word,
+    detailsLabel: profile.details_label,
+    usualDays: String(profile.usual_days),
+    workingDays: [...profile.working_days].sort(),
+    morningHour: profile.morning_hour,
+    eveningHour: profile.evening_hour,
+    eveningNudge: profile.evening_nudge,
+    timezone: profile.timezone,
+  };
+}
+
+function SettingsForm({ profile }: { profile: ProfileModel }) {
+  // state
+  const [draft, setDraft] = useState<Draft>(() => draftFrom(profile));
+  const [showErrors, setShowErrors] = useState(false);
+
+  // hooks
+  const updateProfile = useUpdateProfile();
+
+  // variables
+  const phoneTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftFrom(profile));
+  const parsed = settingsFormSchema.safeParse({ ...draft, usualDays: Number(draft.usualDays) });
+  const errors: Record<string, string> = {};
+  if (showErrors && !parsed.success) {
+    for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+  }
+
+  // functions
+  const update = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
+
+  const toggleDay = (day: Weekday) =>
+    update("workingDays", draft.workingDays.includes(day) ? draft.workingDays.filter((d) => d !== day) : [...draft.workingDays, day].sort());
+
+  const save = () => {
+    if (!parsed.success) return setShowErrors(true);
+    const form = parsed.data;
+
+    updateProfile.mutate(
+      {
+        business_name: form.businessName,
+        item_word: form.itemWord,
+        details_label: form.detailsLabel,
+        usual_days: form.usualDays,
+        working_days: form.workingDays as Weekday[],
+        morning_hour: form.morningHour,
+        evening_hour: form.eveningHour,
+        evening_nudge: form.eveningNudge,
+        timezone: form.timezone,
+      },
+      { onSuccess: () => toast("Settings saved") },
+    );
+  };
+
+  return (
+    <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-6">
+      <h1 className="type-headline">Settings</h1>
+
+      <section>
+        <h2 className="type-section mt-7">What you make</h2>
+        <TextField
+          id="business-name"
+          label="Business name"
+          placeholder="Optional"
+          value={draft.businessName}
+          onChange={(value) => update("businessName", value)}
+          error={errors.businessName}
+        />
+        <TextField
+          id="item-word"
+          label="Name for an order"
+          value={draft.itemWord}
+          onChange={(value) => update("itemWord", value)}
+          error={errors.itemWord}
+        />
+        <p className="mt-1.5 text-sm text-ink-soft">Shown when an order has no description.</p>
+        <TextField
+          id="details-label"
+          label="Label for details"
+          value={draft.detailsLabel}
+          onChange={(value) => update("detailsLabel", value)}
+          error={errors.detailsLabel}
+        />
+      </section>
+
+      <section>
+        <h2 className="type-section mt-7">How long orders take</h2>
+        <TextField
+          id="usual-days"
+          label="Usual days for a standard order"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={365}
+          value={draft.usualDays}
+          onChange={(value) => update("usualDays", value)}
+          error={errors.usualDays}
+        />
+
+        <fieldset className="mt-[18px]" aria-describedby="working-days-help">
+          <legend className="mb-2 block text-[15px] font-semibold">Working days</legend>
+          <div className="grid grid-cols-7 gap-1.5">
+            {weekdays.map((day) => (
+              <ChoiceButton
+                key={day.value}
+                selected={draft.workingDays.includes(day.value)}
+                onClick={() => toggleDay(day.value)}
+                aria-label={day.long}
+                className="h-11 rounded-input text-sm"
+              >
+                {day.short}
+              </ChoiceButton>
+            ))}
+          </div>
+          <p id="working-days-help" className={cn("mt-2 text-sm", errors.workingDays ? "font-semibold text-late" : "text-ink-soft")}>
+            {errors.workingDays ?? "Standard due dates skip the days you're closed."}
+          </p>
+        </fieldset>
+      </section>
+
+      <section>
+        <h2 className="type-section mt-7">Reminders</h2>
+        <div className="mt-[18px] grid grid-cols-2 gap-2">
+          <HourSelect id="morning-hour" label="Morning summary" value={draft.morningHour} onChange={(hour) => update("morningHour", hour)} />
+          <HourSelect id="evening-hour" label="Evening nudge" value={draft.eveningHour} onChange={(hour) => update("eveningHour", hour)} />
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.eveningNudge}
+          onClick={() => update("eveningNudge", !draft.eveningNudge)}
+          className="mt-3 flex min-h-[52px] w-full items-center justify-between gap-4 rounded-input bg-surface px-4 text-left"
+        >
+          <span>Nudge me in the evening if nothing was added</span>
+          <span aria-hidden="true" className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", draft.eveningNudge ? "bg-action" : "bg-line")}>
+            <span
+              className={cn("absolute top-0.5 size-6 rounded-full bg-page shadow transition-transform", draft.eveningNudge ? "translate-x-[22px]" : "translate-x-0.5")}
+            />
+          </span>
+        </button>
+
+        <p className="mt-3 text-sm text-ink-soft">
+          Times are in {draft.timezone.replace(/_/g, " ")}. Reminders start once notifications are turned on.
+        </p>
+        {phoneTimezone && phoneTimezone !== draft.timezone && (
+          <button type="button" onClick={() => update("timezone", phoneTimezone)} className="mt-1 min-h-11 text-left text-sm font-semibold text-brand-text">
+            Use this phone's time zone ({phoneTimezone.replace(/_/g, " ")})
+          </button>
+        )}
+      </section>
+
+      <section>
+        <h2 className="type-section mt-7 mb-3">Your orders</h2>
+        <ExportButton itemWord={profile.item_word} today={todayIn(profile.timezone)} />
+      </section>
+
+      {dirty && (
+        <div className="sticky bottom-[calc(74px+env(safe-area-inset-bottom))] -mx-5 mt-6 grid gap-2.5 bg-page px-5 pt-3 pb-3">
+          {updateProfile.isError && (
+            <div role="alert" className="rounded-card bg-late-soft p-4 text-late">
+              <p className="font-semibold">Couldn't save. Your changes are still here.</p>
+              <p className="mt-1 text-sm break-words">{updateProfile.error.message}</p>
+            </div>
+          )}
+          <Button className="w-full text-[17px]" onClick={save} disabled={updateProfile.isPending}>
+            {updateProfile.isPending ? "Saving…" : updateProfile.isError ? "Try again" : "Save changes"}
+          </Button>
+        </div>
+      )}
+    </main>
+  );
+}
+
+interface HourSelectInterface {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (hour: number) => void;
+}
+
+function HourSelect({ id, label, value, onChange }: HourSelectInterface) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-[15px] font-semibold">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="h-[52px] w-full rounded-input bg-surface px-4 text-[17px] tabular-nums"
+      >
+        {hours.map((hour) => (
+          <option key={hour} value={hour}>
+            {String(hour).padStart(2, "0")}:00
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
