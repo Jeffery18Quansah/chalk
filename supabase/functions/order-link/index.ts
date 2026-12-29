@@ -2,12 +2,17 @@
 // - only ever returns the business's public details, never orders or requests;
 // - checks every field again here, whatever the page already checked;
 // - limits how many requests one sender, and one business, can receive in an hour;
-// - stores a double tap or retry once (the page sends the same request id).
+// - stores a double tap or retry once (the page sends the same request id);
+// - when the business has a payout account and a deposit, sends the customer to Paystack to pay it,
+//   and the order is only added (and the business told) once the payment succeeds.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
+import { depositReference, placeholderEmail, requestIdFromReference, returnAddress } from "../_shared/deposit-rules.ts";
 import { checkOrderRequest, linkStandardDate } from "../_shared/order-link-rules.ts";
-import { initWebPush, sendPushToSubs } from "../_shared/webpush.ts";
 import { preflight, reply } from "../_shared/http.ts";
+import { checkDeposit } from "../_shared/deposit.ts";
+import { notifyOwner } from "../_shared/notify.ts";
+import { paystack } from "../_shared/paystack.ts";
 
 const PER_SENDER_PER_HOUR = 5;
 const PER_BUSINESS_PER_HOUR = 40;
@@ -66,12 +71,40 @@ async function countSince(db: SupabaseClient, ownerId: string, senderHash?: stri
   return count ?? 0;
 }
 
-/** Tells the business on their phones. Best effort: a request is saved even if this fails. */
-async function notifyOwner(db: SupabaseClient, ownerId: string, title: string, body: string, requestId: string) {
-  if (initWebPush()) return; // notification keys aren't set up yet
-  const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("owner_id", ownerId);
-  if (!subs?.length) return;
-  await sendPushToSubs(db, subs, { title, body, url: "/", tag: `request-${requestId}` });
+/** The business's payout account, if deposits can be paid online. */
+async function payoutFor(db: SupabaseClient, profile: LinkProfile): Promise<string | null> {
+  if (!profile.deposit_minor) return null;
+  const { data } = await db.from("payout_accounts").select("subaccount_code").eq("owner_id", profile.owner_id).maybeSingle();
+  return data?.subaccount_code ?? null;
+}
+
+/** Starts a Paystack checkout for the request's deposit. Returns the page to send the customer to. */
+async function startPayment(db: SupabaseClient, req: Request, token: string, requestId: string, amountMinor: number, subaccount: string, label: string) {
+  const origin = Deno.env.get("SITE_URL") || req.headers.get("origin") || "";
+  const page = returnAddress(origin, token);
+  if (!page) return null;
+
+  const reference = depositReference(requestId);
+  await db.from("order_requests").update({ payment_status: "pending", payment_reference: reference }).eq("id", requestId).neq("payment_status", "paid");
+
+  const started = await paystack<{ authorization_url: string }>("/transaction/initialize", {
+    body: {
+      email: placeholderEmail(requestId),
+      amount: amountMinor,
+      currency: "GHS",
+      reference,
+      subaccount,
+      bearer: "subaccount", // Paystack's fee comes out of the business's share; Chalk keeps nothing
+      channels: ["mobile_money", "card"],
+      callback_url: page, // Paystack adds ?reference=...
+      metadata: { cancel_action: page, custom_fields: [{ display_name: "Order", variable_name: "order", value: label }] },
+    },
+  });
+  if (!started.ok || !started.data?.authorization_url) {
+    console.error("Paystack refused the checkout", started.status, started.message);
+    return null;
+  }
+  return started.data.authorization_url;
 }
 
 Deno.serve(async (req) => {
@@ -81,12 +114,24 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  // ---- The page opening: what to show the customer ----
   if (req.method === "GET") {
-    const token = new URL(req.url).searchParams.get("token") ?? "";
-    const profile = await loadProfile(db, token);
+    const params = new URL(req.url).searchParams;
+    const profile = await loadProfile(db, params.get("token") ?? "");
     if (!profile) return reply(404, { error: "link_off" });
 
+    // ---- Back from Paystack: did the deposit go through? ----
+    const reference = params.get("reference");
+    if (reference) {
+      const requestId = requestIdFromReference(reference);
+      const { data: request } = requestId
+        ? await db.from("order_requests").select("id, owner_id, needed_by").eq("id", requestId).maybeSingle()
+        : { data: null };
+      if (!request || request.owner_id !== profile.owner_id) return reply(404, { error: "unknown_payment" });
+      const outcome = await checkDeposit(db, reference).catch(() => "pending" as const);
+      return reply(200, { result: outcome, requestId: request.id, neededBy: request.needed_by });
+    }
+
+    // ---- The page opening: what to show the customer ----
     const today = todayIn(profile.timezone);
     return reply(200, {
       businessName: profile.business_name,
@@ -97,6 +142,7 @@ Deno.serve(async (req) => {
       standardDate: await standardDateFor(db, profile, today),
       depositMinor: profile.deposit_minor,
       rushFeeMinor: profile.rush_fee_minor,
+      paysOnline: Boolean(await payoutFor(db, profile)),
     });
   }
 
@@ -106,7 +152,8 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return reply(400, { error: "bad_request" });
 
-  const profile = await loadProfile(db, typeof body.token === "string" ? body.token : "");
+  const token = typeof body.token === "string" ? body.token : "";
+  const profile = await loadProfile(db, token);
   if (!profile) return reply(404, { error: "link_off" });
 
   // A hidden field people never see. Bots fill it in; pretend it worked and keep nothing.
@@ -117,16 +164,30 @@ Deno.serve(async (req) => {
   const checked = checkOrderRequest(body, { today, standardDate });
   if (!checked.ok) return reply(400, { error: "invalid", fields: checked.errors });
   const request = checked.value;
+  const subaccount = await payoutFor(db, profile);
+  const label = `${request.customerName}: ${request.item || profile.item_word}`.slice(0, 100);
 
-  // Already stored (a double tap, or a retry after a lost reply): say it worked again.
-  const { data: existing } = await db.from("order_requests").select("id, needed_by").eq("id", request.requestId).maybeSingle();
-  if (existing) return reply(200, { result: "sent", neededBy: existing.needed_by });
+  // Already stored (a double tap, a retry after a lost reply, or "Pay now" again after leaving Paystack).
+  const { data: existing } = await db
+    .from("order_requests")
+    .select("id, owner_id, needed_by, payment_status, deposit_minor")
+    .eq("id", request.requestId)
+    .maybeSingle();
+  if (existing) {
+    if (existing.owner_id !== profile.owner_id) return reply(400, { error: "bad_request" });
+    if (existing.payment_status === "pending" && existing.deposit_minor && subaccount) {
+      const url = await startPayment(db, req, token, existing.id, existing.deposit_minor, subaccount, label);
+      return url ? reply(200, { result: "pay", url }) : reply(502, { error: "try_again" });
+    }
+    return reply(200, { result: "sent", neededBy: existing.needed_by, paid: existing.payment_status === "paid" });
+  }
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const senderHash = await hash(`${ip}|${profile.owner_id}`);
   if ((await countSince(db, profile.owner_id, senderHash)) >= PER_SENDER_PER_HOUR) return reply(429, { error: "too_many" });
   if ((await countSince(db, profile.owner_id)) >= PER_BUSINESS_PER_HOUR) return reply(429, { error: "too_many" });
 
+  const paysOnline = Boolean(subaccount && profile.deposit_minor);
   const { error } = await db.from("order_requests").insert({
     id: request.requestId,
     owner_id: profile.owner_id,
@@ -139,18 +200,22 @@ Deno.serve(async (req) => {
     deposit_minor: profile.deposit_minor,
     rush_fee_minor: request.speed === "rush" ? profile.rush_fee_minor : null,
     sender_hash: senderHash,
+    // Hidden from the business until the deposit is paid.
+    payment_status: paysOnline ? "pending" : "none",
   });
   // 23505: the same id arrived twice at once. The first one was stored, so this one worked too.
   if (error && error.code !== "23505") return reply(500, { error: "try_again" });
 
-  const what = request.item || profile.item_word;
-  await notifyOwner(
-    db,
-    profile.owner_id,
-    "New order from your link",
-    `${request.customerName}: ${what}${request.speed === "rush" ? " (rush)" : ""}. Open Chalk to confirm it.`,
-    request.requestId,
-  ).catch(() => undefined);
+  if (paysOnline) {
+    const url = await startPayment(db, req, token, request.requestId, profile.deposit_minor!, subaccount!, label);
+    return url ? reply(200, { result: "pay", url }) : reply(502, { error: "try_again" });
+  }
+
+  await notifyOwner(db, profile.owner_id, {
+    title: "New order from your link",
+    body: `${label}${request.speed === "rush" ? " (rush)" : ""}. Open Chalk to confirm it.`,
+    tag: `request-${request.requestId}`,
+  }).catch(() => undefined);
 
   return reply(200, { result: "sent", neededBy: request.neededBy });
 });

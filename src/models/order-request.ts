@@ -16,4 +16,5 @@ export interface OrderRequestModel {
   handled_at: string | null;
   outcome: "accepted" | "declined" | null;
   order_id: string | null;
+  payment_status: "none" | "pending" | "paid";
 }

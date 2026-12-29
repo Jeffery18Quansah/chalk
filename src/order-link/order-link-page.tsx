@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { checkOrderRequest, addDays } from "../../supabase/functions/_shared/order-link-rules";
-import { DeliveredIllustration, LostIllustration } from "@/components/illustrations";
+import { DeliveredIllustration, LostIllustration, OfflineIllustration } from "@/components/illustrations";
 import type { FieldErrors, OrderLinkInfoModel } from "@/models/order-link";
-import { getOrderLinkService, LinkOffError, sendOrderRequestService } from "@/services/order-link";
+import { checkPaymentService, getOrderLinkService, LinkOffError, sendOrderRequestService } from "@/services/order-link";
 import TextField from "@/components/order-form/text-field";
 import ChoiceButton from "@/components/choice-button";
 import { formatMoney, longDate } from "@/lib/format";
@@ -16,7 +16,9 @@ type Page =
   | { state: "link_off" }
   | { state: "load_failed" }
   | { state: "form"; info: OrderLinkInfoModel }
-  | { state: "sent"; info: OrderLinkInfoModel; neededBy: string };
+  | { state: "checking_payment" }
+  | { state: "payment"; info: OrderLinkInfoModel; outcome: "pending" | "failed"; reference: string }
+  | { state: "sent"; info: OrderLinkInfoModel; neededBy: string; paid: boolean };
 
 interface Draft {
   customerName: string;
@@ -35,6 +37,22 @@ function tokenFromAddress(): string {
   return window.location.pathname.split("/")[2] ?? "";
 }
 
+/** What was typed, kept in this tab while the customer is on Paystack's page, to restore when they come back. */
+interface Saved {
+  requestId: string;
+  draft: Draft;
+}
+
+const savedKey = (token: string) => `chalk-order-${token}`;
+
+function readSaved(token: string): Saved | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(savedKey(token)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 /** The public page a customer opens from the business's order link. */
 export default function OrderLinkPage() {
   // state
@@ -43,10 +61,11 @@ export default function OrderLinkPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
 
   // hooks
   // One id per order: a double tap or a retry sends the same id, so the business gets it once.
-  const requestId = useRef(crypto.randomUUID());
+  const requestId = useRef<string>(crypto.randomUUID());
   const formRef = useRef<HTMLFormElement>(null);
 
   // variables
@@ -62,8 +81,39 @@ export default function OrderLinkPage() {
   function load() {
     setPage({ state: "loading" });
     getOrderLinkService(token)
-      .then((info) => setPage({ state: "form", info }))
+      .then((info) => {
+        // Paystack sends the customer back with ?reference=… after paying (or giving up).
+        const reference = new URLSearchParams(window.location.search).get("reference");
+        if (reference) checkPayment(info, reference);
+        else setPage({ state: "form", info });
+      })
       .catch((error: unknown) => setPage({ state: error instanceof LinkOffError ? "link_off" : "load_failed" }));
+  }
+
+  function checkPayment(info: OrderLinkInfoModel, reference: string) {
+    setPage({ state: "checking_payment" });
+    const saved = readSaved(token);
+    if (saved) {
+      requestId.current = saved.requestId;
+      setDraft(saved.draft);
+    }
+
+    checkPaymentService(token, reference)
+      .then((check) => {
+        if (check.result === "paid") {
+          haptic("success");
+          sessionStorage.removeItem(savedKey(token));
+          window.history.replaceState(null, "", window.location.pathname);
+          setPage({ state: "sent", info, neededBy: check.neededBy, paid: true });
+        } else if (check.result === "unknown") {
+          window.history.replaceState(null, "", window.location.pathname);
+          setPage({ state: "form", info });
+        } else {
+          if (check.result === "failed") haptic("warning");
+          setPage({ state: "payment", info, outcome: check.result, reference });
+        }
+      })
+      .catch(() => setPage({ state: "payment", info, outcome: "pending", reference }));
   }
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
@@ -80,7 +130,7 @@ export default function OrderLinkPage() {
   };
 
   const send = (info: OrderLinkInfoModel) => {
-    if (sending) return;
+    if (sending || redirecting) return;
     setProblem(null);
 
     const input = {
@@ -106,9 +156,16 @@ export default function OrderLinkPage() {
     setSending(true);
     sendOrderRequestService(input)
       .then((result) => {
+        if (result.result === "pay") {
+          // Off to Paystack. Keep what was typed in this tab, for when they come back.
+          sessionStorage.setItem(savedKey(token), JSON.stringify({ requestId: requestId.current, draft } satisfies Saved));
+          setRedirecting(true);
+          window.location.assign(result.url);
+          return;
+        }
         if (result.result === "sent") {
           haptic("success");
-          setPage({ state: "sent", info, neededBy: result.neededBy });
+          setPage({ state: "sent", info, neededBy: result.neededBy, paid: false });
           window.scrollTo({ top: 0 });
           return;
         }
@@ -132,6 +189,11 @@ export default function OrderLinkPage() {
     setDraft(emptyDraft);
     setErrors({});
     if (page.state === "sent") setPage({ state: "form", info: page.info });
+  };
+
+  const backToForm = (info: OrderLinkInfoModel) => {
+    window.history.replaceState(null, "", window.location.pathname);
+    setPage({ state: "form", info });
   };
 
   if (page.state === "loading") {
@@ -168,20 +230,65 @@ export default function OrderLinkPage() {
     );
   }
 
+  if (page.state === "checking_payment") {
+    return (
+      <main role="status" className="mx-auto grid min-h-dvh max-w-md place-content-center justify-items-center gap-4 px-6 text-center">
+        <span aria-hidden="true" className="size-10 animate-spin rounded-full border-4 border-line border-t-brand-text" />
+        <p className="font-semibold">Checking your payment…</p>
+      </main>
+    );
+  }
+
   const { info } = page;
   const business = info.businessName ?? "The business";
   const rushFee = info.rushFeeMinor ? formatMoney(info.rushFeeMinor) : null;
   const deposit = info.depositMinor ? formatMoney(info.depositMinor) : null;
 
+  if (page.state === "payment") {
+    const pending = page.outcome === "pending";
+    return (
+      <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+56px)] pb-10 text-center">
+        <OfflineIllustration />
+        <h1 className="type-section mt-6">{pending ? "Waiting for your payment" : "Payment didn't go through"}</h1>
+        <p className="mx-auto mt-2 max-w-72 leading-relaxed text-ink-soft">
+          {pending
+            ? "If you approved it on your phone, it can take a minute. Your order goes through as soon as it arrives."
+            : "Your order isn't confirmed yet, and no deposit was taken."}
+        </p>
+        {problem && (
+          <p role="alert" className="mt-5 rounded-card bg-late-soft p-4 text-sm font-semibold text-late">
+            {problem}
+          </p>
+        )}
+        <div className="mt-8 grid gap-3">
+          {pending ? (
+            <Button className="w-full" onClick={() => checkPayment(info, page.reference)}>
+              Check again
+            </Button>
+          ) : (
+            <Button className="w-full" onClick={() => send(info)} disabled={sending || redirecting}>
+              {sending || redirecting ? "Taking you to payment…" : `Try paying again`}
+            </Button>
+          )}
+          <Button variant="secondary" className="w-full" onClick={() => backToForm(info)}>
+            Change my order
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
   if (page.state === "sent") {
     return (
       <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+56px)] pb-10 text-center">
         <DeliveredIllustration />
-        <h1 className="type-section mt-6">Order sent</h1>
+        <h1 className="type-section mt-6">{page.paid ? "Order confirmed" : "Order sent"}</h1>
         <p className="mx-auto mt-2 max-w-72 leading-relaxed text-ink-soft">
-          {business} will confirm it soon. You asked for it by {longDate(page.neededBy)}.
+          {page.paid
+            ? `Your deposit is paid. ${business} has your order for ${longDate(page.neededBy)}.`
+            : `${business} will confirm it soon. You asked for it by ${longDate(page.neededBy)}.`}
         </p>
-        {deposit && <p className="mx-auto mt-3 max-w-72 text-sm text-ink-soft">They'll tell you how to pay the {deposit} deposit.</p>}
+        {deposit && !page.paid && <p className="mx-auto mt-3 max-w-72 text-sm text-ink-soft">They'll tell you how to pay the {deposit} deposit.</p>}
         <Button variant="secondary" className="mt-8 w-full" onClick={sendAnother}>
           Send another order
         </Button>
@@ -193,7 +300,7 @@ export default function OrderLinkPage() {
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8 text-white">
         <h1 className="type-headline">{info.businessName ? `Order from ${info.businessName}` : "Send your order"}</h1>
-        <p className="mt-2 text-white/85">Send your details. {business} will confirm.</p>
+        <p className="mt-2 text-white/85">{info.paysOnline && deposit ? "Send your details and pay the deposit to confirm." : `Send your details. ${business} will confirm.`}</p>
       </header>
 
       <form
@@ -292,7 +399,15 @@ export default function OrderLinkPage() {
 
           {deposit && (
             <p className="mt-8 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
-              A <b className="text-ink">{deposit}</b> deposit confirms your order. {business} will tell you how to pay it.
+              {info.paysOnline ? (
+                <>
+                  You'll pay a <b className="text-ink">{deposit}</b> deposit by mobile money or card to confirm your order.
+                </>
+              ) : (
+                <>
+                  A <b className="text-ink">{deposit}</b> deposit confirms your order. {business} will tell you how to pay it.
+                </>
+              )}
             </p>
           )}
 
@@ -309,8 +424,8 @@ export default function OrderLinkPage() {
               {problem}
             </p>
           )}
-          <Button type="submit" className="w-full text-[17px]" disabled={sending}>
-            {sending ? "Sending…" : "Send order"}
+          <Button type="submit" className="w-full text-[17px]" disabled={sending || redirecting}>
+            {redirecting ? "Taking you to payment…" : sending ? "Sending…" : info.paysOnline && deposit ? `Pay ${deposit} deposit` : "Send order"}
           </Button>
           <p className="text-center text-xs text-ink-faint">Orders are kept with Chalk</p>
         </div>

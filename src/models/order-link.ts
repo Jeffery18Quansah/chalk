@@ -11,6 +11,8 @@ export interface OrderLinkInfoModel {
   standardDate: string;
   depositMinor: number | null;
   rushFeeMinor: number | null;
+  /** The deposit is paid online with Paystack before the order goes through. */
+  paysOnline: boolean;
 }
 
 /** What the customer sends. `website` is a hidden trap field that people leave empty. */
@@ -21,9 +23,13 @@ export interface OrderRequestInput extends OrderRequestFields {
 
 export type SendOrderResult =
   | { result: "sent"; neededBy: string }
+  | { result: "pay"; url: string }
   | { result: "invalid"; fields: FieldErrors }
   | { result: "link_off" }
   | { result: "too_many" }
   | { result: "try_again" };
+
+/** After coming back from Paystack. */
+export type PaymentCheckResult = { result: "paid" | "pending" | "failed"; requestId: string; neededBy: string } | { result: "unknown" };
 
 export type { FieldErrors };

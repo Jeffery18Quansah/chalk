@@ -10,6 +10,8 @@ export async function getOpenRequestsService(): Promise<OrderRequestModel[]> {
     .from("order_requests")
     .select("*")
     .is("handled_at", null)
+    // Waiting for the customer to pay the deposit: not a real request yet (see migration 0007).
+    .neq("payment_status", "pending")
     .order("created_at", { ascending: true })
     .returns<OrderRequestModel[]>();
   if (error) throw error;

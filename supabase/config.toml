@@ -8,3 +8,11 @@ verify_jwt = false
 [functions.order-link]
 # Customers call this from the order link without signing in. It checks the link token itself.
 verify_jwt = false
+
+[functions.paystack-webhook]
+# Paystack calls this, not a signed-in user. It checks Paystack's signature itself.
+verify_jwt = false
+
+[functions.paystack-payout]
+# Checks the signed-in account itself, like push-test.
+verify_jwt = false

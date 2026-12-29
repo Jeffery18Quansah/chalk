@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useUpdateProfile } from "@/hooks";
 import { haptic } from "@/lib/haptics";
 
+import PayoutAccount from "./payout-account";
+
 interface OrderLinkSectionInterface {
   profile: ProfileModel;
   /** Other settings have unsaved changes. Turning the link on or off saves at once, which would drop them. */
@@ -162,6 +164,8 @@ export default function OrderLinkSection({ profile, dirty, deposit, rushFee, onD
             />
           </div>
           <p className="mt-2 text-sm text-ink-soft">Customers see these on the link. Leave empty to not show them.</p>
+
+          <PayoutAccount hasDeposit={Boolean(profile.deposit_minor)} />
         </>
       )}
     </section>
