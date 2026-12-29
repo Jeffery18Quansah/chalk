@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, dayLabel, readyByChoices, standardDueDate, todayIn, weekdayOf } from "./due-dates";
+import { addDays, dayLabel, isFullDay, readyByChoices, standardDueDate, todayIn, weekdayOf } from "./due-dates";
 
 import type { Weekday } from "@/models/profile";
 
@@ -68,6 +68,36 @@ describe("readyByChoices", () => {
     ]);
   });
 
+  it("skips days that are already full for a standard order", () => {
+    const counts = { "2027-01-03": 5, "2027-01-04": 2, "2027-01-05": 5 };
+    expect(readyByChoices({ speed: "standard", today: "2026-12-29", usualDays: 5, workingDays: everyDay, counts, maxPerDay: 5 })).toEqual([
+      "2027-01-04",
+      "2027-01-06",
+      "2027-01-07",
+    ]);
+  });
+
+  it("skips full days and closed days together", () => {
+    // Fri 1 Jan is the standard date. Fri and Sat are full, and Sun 3 Jan is closed, so Monday comes first.
+    const counts = { "2027-01-01": 3, "2027-01-02": 3 };
+    expect(readyByChoices({ speed: "standard", today: "2026-12-29", usualDays: 3, workingDays: closedSundays, counts, maxPerDay: 3 })).toEqual([
+      "2027-01-04",
+      "2027-01-05",
+      "2027-01-06",
+    ]);
+  });
+
+  it("keeps full days for rush, so a rush order can be squeezed in", () => {
+    const counts = { "2026-12-29": 9 };
+    expect(readyByChoices({ speed: "rush", today: "2026-12-29", usualDays: 5, workingDays: everyDay, counts, maxPerDay: 5 })[0]).toBe("2026-12-29");
+  });
+
+  it("skips nothing when there is no limit or the counts aren't loaded", () => {
+    const counts = { "2027-01-03": 50 };
+    expect(readyByChoices({ speed: "standard", today: "2026-12-29", usualDays: 5, workingDays: everyDay, counts, maxPerDay: null })[0]).toBe("2027-01-03");
+    expect(readyByChoices({ speed: "standard", today: "2026-12-29", usualDays: 5, workingDays: everyDay, maxPerDay: 5 })[0]).toBe("2027-01-03");
+  });
+
   it("starts rush on the next open day when today is a closed day", () => {
     // Sunday 3 Jan, closed Sundays.
     expect(readyByChoices({ speed: "rush", today: "2027-01-03", usualDays: 3, workingDays: closedSundays })).toEqual([
@@ -83,5 +113,17 @@ describe("dayLabel", () => {
     expect(dayLabel("2026-12-29", "2026-12-29")).toBe("Today");
     expect(dayLabel("2026-12-30", "2026-12-29")).toBe("Wed 30");
     expect(dayLabel("2027-01-03", "2026-12-29")).toBe("Sun 3");
+  });
+});
+
+describe("isFullDay", () => {
+  it("is full once the count reaches the limit", () => {
+    expect(isFullDay("2027-01-04", { "2027-01-04": 4 }, 5)).toBe(false);
+    expect(isFullDay("2027-01-04", { "2027-01-04": 5 }, 5)).toBe(true);
+    expect(isFullDay("2027-01-04", { "2027-01-04": 7 }, 5)).toBe(true);
+  });
+
+  it("is never full without a limit", () => {
+    expect(isFullDay("2027-01-04", { "2027-01-04": 99 }, null)).toBe(false);
   });
 });

@@ -41,7 +41,7 @@ export async function saveProfileService(input: SaveProfileInput): Promise<Profi
 export type ProfileChanges = Partial<
   Pick<
     ProfileModel,
-    "business_name" | "item_word" | "details_label" | "usual_days" | "working_days" | "morning_hour" | "evening_hour" | "evening_nudge" | "timezone"
+    "business_name" | "item_word" | "details_label" | "usual_days" | "working_days" | "max_per_day" | "morning_hour" | "evening_hour" | "evening_nudge" | "timezone"
   >
 >;
 

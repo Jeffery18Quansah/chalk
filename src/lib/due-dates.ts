@@ -30,12 +30,20 @@ function isWorkingDay(date: string, workingDays: Weekday[]): boolean {
   return workingDays.length === 0 || workingDays.includes(weekdayOf(date));
 }
 
-/** The next `count` working days, starting with `from` itself if it is one. */
-function workingDaysFrom(from: string, count: number, workingDays: Weekday[]): string[] {
+/** Orders already due on each date, e.g. { "2026-12-31": 4 }. */
+export type DueCounts = Record<string, number>;
+
+/** A day is full once it has as many orders due as the business can finish. No limit means never full. */
+export function isFullDay(date: string, counts: DueCounts | undefined, maxPerDay: number | null): boolean {
+  return maxPerDay !== null && counts !== undefined && (counts[date] ?? 0) >= maxPerDay;
+}
+
+/** The next `count` working days, starting with `from` itself if it is one. `skip` leaves out days such as full ones. */
+function workingDaysFrom(from: string, count: number, workingDays: Weekday[], skip: (date: string) => boolean = () => false): string[] {
   const days: string[] = [];
   let date = from;
   while (days.length < count) {
-    if (isWorkingDay(date, workingDays)) days.push(date);
+    if (isWorkingDay(date, workingDays) && !skip(date)) days.push(date);
     date = addDays(date, 1);
   }
   return days;
@@ -57,12 +65,18 @@ interface ReadyByChoicesInput {
   today: string;
   usualDays: number;
   workingDays: Weekday[];
+  /** Orders already due per date. Unknown (e.g. offline) means no day counts as full. */
+  counts?: DueCounts;
+  maxPerDay?: number | null;
 }
 
-/** The three quick dates under "Ready by". Standard starts at the standard date; rush starts today. */
-export function readyByChoices({ speed, today, usualDays, workingDays }: ReadyByChoicesInput): string[] {
-  const first = speed === "standard" ? standardDueDate(today, usualDays, workingDays) : today;
-  return workingDaysFrom(first, 3, workingDays);
+/**
+ * The three quick dates under "Ready by". Standard starts at the standard date and skips full days;
+ * rush starts today and keeps full days, because a rush order is squeezed in on purpose.
+ */
+export function readyByChoices({ speed, today, usualDays, workingDays, counts, maxPerDay = null }: ReadyByChoicesInput): string[] {
+  if (speed === "rush") return workingDaysFrom(today, 3, workingDays);
+  return workingDaysFrom(standardDueDate(today, usualDays, workingDays), 3, workingDays, (date) => isFullDay(date, counts, maxPerDay));
 }
 
 /** "Today", or a short day and date like "Wed 30". */

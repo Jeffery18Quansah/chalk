@@ -34,6 +34,7 @@ interface Draft {
   itemWord: string;
   detailsLabel: string;
   usualDays: string;
+  maxPerDay: string;
   workingDays: Weekday[];
   morningHour: number;
   eveningHour: number;
@@ -59,6 +60,7 @@ function draftFrom(profile: ProfileModel): Draft {
     itemWord: profile.item_word,
     detailsLabel: profile.details_label,
     usualDays: String(profile.usual_days),
+    maxPerDay: profile.max_per_day === null ? "" : String(profile.max_per_day),
     workingDays: [...profile.working_days].sort(),
     morningHour: profile.morning_hour,
     eveningHour: profile.evening_hour,
@@ -103,6 +105,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         item_word: form.itemWord,
         details_label: form.detailsLabel,
         usual_days: form.usualDays,
+        max_per_day: form.maxPerDay,
         working_days: form.workingDays as Weekday[],
         morning_hour: form.morningHour,
         evening_hour: form.eveningHour,
@@ -163,6 +166,20 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           onChange={(value) => update("usualDays", value)}
           error={errors.usualDays}
         />
+
+        <TextField
+          id="max-per-day"
+          label="Most orders you can finish in a day"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={999}
+          placeholder="No limit"
+          value={draft.maxPerDay}
+          onChange={(value) => update("maxPerDay", value)}
+          error={errors.maxPerDay}
+        />
+        <p className="mt-2 text-sm text-ink-soft">New orders skip days that are full. Rush orders can still go on them.</p>
 
         <fieldset className="mt-6" aria-describedby="working-days-help">
           <legend className="mb-2.5 block text-[15px] font-semibold">Working days</legend>

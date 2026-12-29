@@ -9,6 +9,8 @@ export interface ProfileModel {
   details_label: string;
   usual_days: number;
   working_days: Weekday[];
+  /** The most orders it can finish in a day, or null for no limit. */
+  max_per_day: number | null;
   morning_hour: number;
   evening_hour: number;
   evening_nudge: boolean;

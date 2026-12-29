@@ -7,7 +7,7 @@ import gsap from "gsap";
 
 import { useCreateOrder, useDueCounts, usePhotoUrls, useUpdateOrder } from "@/hooks";
 import type { OrderModel, OrderSource, OrderSpeed } from "@/models/order";
-import { readyByChoices, todayIn } from "@/lib/due-dates";
+import { readyByChoices, todayIn, type DueCounts } from "@/lib/due-dates";
 import ChoiceButton from "@/components/choice-button";
 import { addOrderFormSchema } from "@/schemas/order";
 import type { ProfileModel } from "@/models/profile";
@@ -33,6 +33,8 @@ interface Draft {
   customerName: string;
   speed: OrderSpeed;
   dueOn: string | null;
+  /** False until a date is tapped: a standard order then follows the first free day as the day counts load. */
+  datePicked: boolean;
   source: OrderSource | null;
   item: string;
   details: string;
@@ -67,8 +69,15 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
   const today = todayIn(profile.timezone);
   // A standard order's date counts from the day it was ordered.
   const standardFrom = order?.ordered_on ?? today;
-  const choicesFor = (speed: OrderSpeed) =>
-    readyByChoices({ speed, today: speed === "standard" ? standardFrom : today, usualDays: profile.usual_days, workingDays: profile.working_days });
+  const choicesFor = (speed: OrderSpeed, counts?: DueCounts) =>
+    readyByChoices({
+      speed,
+      today: speed === "standard" ? standardFrom : today,
+      usualDays: profile.usual_days,
+      workingDays: profile.working_days,
+      counts,
+      maxPerDay: profile.max_per_day,
+    });
 
   // state
   const [draft, setDraft] = useState<Draft>(() =>
@@ -77,6 +86,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           customerName: order.customer_name,
           speed: order.speed,
           dueOn: order.due_on,
+          datePicked: true,
           source: order.source === "other" || order.source === "link" ? null : order.source,
           item: order.item ?? "",
           details: order.details ?? "",
@@ -88,7 +98,8 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
       : {
           customerName: "",
           speed: "standard",
-          dueOn: choicesFor("standard")[0],
+          dueOn: null,
+          datePicked: false,
           source: null,
           item: "",
           details: "",
@@ -118,17 +129,18 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
 
   // variables
   const save = isEdit ? updateOrder : createOrder;
-  const choices = choicesFor(draft.speed);
-  const parsed = addOrderFormSchema.safeParse({ ...draft, source: draft.source ?? (order?.source === "link" ? "link" : "other") });
-  const errors: Record<string, string> = {};
-  if (showErrors && !parsed.success) {
-    for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
-  }
   // When editing, don't count this order in its own date.
   const counts =
     dueCounts.data && order?.status === "to_do"
       ? { ...dueCounts.data, [order.due_on]: Math.max(0, (dueCounts.data[order.due_on] ?? 0) - 1) }
       : dueCounts.data;
+  const choices = choicesFor(draft.speed, counts);
+  const dueOn = draft.speed === "standard" && !draft.datePicked ? choices[0] : draft.dueOn;
+  const parsed = addOrderFormSchema.safeParse({ ...draft, dueOn, source: draft.source ?? (order?.source === "link" ? "link" : "other") });
+  const errors: Record<string, string> = {};
+  if (showErrors && !parsed.success) {
+    for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+  }
   const pickerPhotos = photos.map((photo) => ({ key: photo.key, url: "url" in photo ? photo.url : savedPhotoUrls.data?.[photo.path] }));
 
   // effect
@@ -163,7 +175,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
 
   const changeSpeed = (speed: OrderSpeed) => {
     // Standard fills in its own date; rush waits for him to pick one.
-    setDraft((current) => ({ ...current, speed, dueOn: speed === "standard" ? choicesFor("standard")[0] : null }));
+    setDraft((current) => ({ ...current, speed, dueOn: null, datePicked: false }));
   };
 
   const pickPhotos = (files: File[]) => {
@@ -298,8 +310,9 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           key={draft.speed}
           choices={choices}
           today={today}
-          value={draft.dueOn}
-          onChange={(date) => update("dueOn", date)}
+          value={dueOn}
+          onChange={(date) => setDraft((current) => ({ ...current, dueOn: date, datePicked: true }))}
+          maxPerDay={profile.max_per_day}
           counts={counts}
           countsFailed={dueCounts.isError}
           onRetryCounts={() => void dueCounts.refetch()}
