@@ -47,7 +47,7 @@ export default function OrderCard({ order, photoUrl, itemWord, note, noteIsLate,
   };
 
   return (
-    <article ref={cardRef} className="mb-2.5 flex items-center gap-3 rounded-card bg-surface py-2.5 pr-3 pl-2.5">
+    <article ref={cardRef} className="mb-2.5 flex items-center gap-3 rounded-card bg-surface py-2.5 pr-3 pl-2.5 transition-transform duration-150 has-[a:active]:scale-[0.985]">
       <Link
         to={paths.orders.detailRoute}
         params={{ orderId: order.id }}
@@ -68,7 +68,7 @@ export default function OrderCard({ order, photoUrl, itemWord, note, noteIsLate,
           type="button"
           onClick={runAction}
           aria-label={`Mark ${title} for ${order.customer_name} ${action.label.toLowerCase()}`}
-          className="h-11 shrink-0 rounded-full border-2 border-line bg-page px-3.5 text-sm font-semibold"
+          className="h-11 shrink-0 rounded-full border-2 border-line bg-page px-3.5 text-sm font-semibold transition-[transform,border-color,background-color] duration-150 active:scale-95 active:border-brand-text active:bg-brand-soft"
         >
           {action.label}
         </button>

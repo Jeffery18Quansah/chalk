@@ -7,6 +7,7 @@ import "@fontsource-variable/figtree";
 import { StrictMode } from "react";
 
 import { persistOptions, queryClient } from "./lib/query-client";
+import { relinkPushSubscription } from "./hooks/use-push";
 import RouteError from "./components/route-error";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
@@ -31,6 +32,9 @@ const [, restored] = persistQueryClient({ queryClient, ...persistOptions });
 void restored
   .catch(() => undefined) // a broken saved copy just means starting fresh
   .then(() => {
+    // Keep this phone linked for notifications. Quietly does nothing offline or before setup.
+    void relinkPushSubscription().catch(() => undefined);
+
     createRoot(document.getElementById("root")!).render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>

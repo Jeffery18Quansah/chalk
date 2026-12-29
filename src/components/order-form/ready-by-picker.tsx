@@ -81,7 +81,7 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
         </p>
       )}
       {error && (
-        <p id="ready-by-error" className="mt-2 text-sm font-semibold text-late">
+        <p id="ready-by-error" data-error className="mt-2 text-sm font-semibold text-late">
           {error}
         </p>
       )}

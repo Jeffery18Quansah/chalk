@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { getAllOrdersService } from "@/services/orders";
 import { Button } from "@/components/ui/button";
 import { ordersToCsv } from "@/lib/orders-csv";
+import { haptic } from "@/lib/haptics";
 
 interface ExportButtonInterface {
   itemWord: string;
@@ -37,7 +38,10 @@ export default function ExportButton({ itemWord, today }: ExportButtonInterface)
         link.click();
         URL.revokeObjectURL(url);
       })
-      .catch(() => toast("Couldn't export. Check your connection and try again."))
+      .catch(() => {
+        haptic("warning");
+        toast.error("Couldn't export. Check your connection and try again.");
+      })
       .finally(() => setBusy(false));
   };
 

@@ -1,0 +1,6 @@
+# Settings for the Supabase command line (pnpm dlx supabase ...).
+project_id = "chalk"
+
+# push-test checks the signed-in account itself, so Supabase's own check is off.
+[functions.push-test]
+verify_jwt = false

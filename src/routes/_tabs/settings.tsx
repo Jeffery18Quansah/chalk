@@ -9,8 +9,10 @@ import type { ProfileModel, Weekday } from "@/models/profile";
 import { useProfile, useUpdateProfile } from "@/hooks";
 import { Button } from "@/components/ui/button";
 import { todayIn } from "@/lib/due-dates";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
+import NotificationsSection from "./-settings/notifications-section";
 import ExportButton from "./-settings/export-button";
 
 export const Route = createFileRoute("/_tabs/settings")({
@@ -89,7 +91,10 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
     update("workingDays", draft.workingDays.includes(day) ? draft.workingDays.filter((d) => d !== day) : [...draft.workingDays, day].sort());
 
   const save = () => {
-    if (!parsed.success) return setShowErrors(true);
+    if (!parsed.success) {
+      haptic("warning");
+      return setShowErrors(true);
+    }
     const form = parsed.data;
 
     updateProfile.mutate(
@@ -104,7 +109,13 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         evening_nudge: form.eveningNudge,
         timezone: form.timezone,
       },
-      { onSuccess: () => toast("Settings saved") },
+      {
+        onError: () => haptic("warning"),
+        onSuccess: () => {
+          haptic("success");
+          toast.success("Settings saved");
+        },
+      },
     );
   };
 
@@ -185,7 +196,10 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           type="button"
           role="switch"
           aria-checked={draft.eveningNudge}
-          onClick={() => update("eveningNudge", !draft.eveningNudge)}
+          onClick={() => {
+            haptic();
+            update("eveningNudge", !draft.eveningNudge);
+          }}
           className="mt-3 flex min-h-[52px] w-full items-center justify-between gap-4 rounded-input bg-surface px-4 text-left"
         >
           <span>Nudge me in the evening if nothing was added</span>
@@ -197,7 +211,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         </button>
 
         <p className="mt-3 text-sm text-ink-soft">
-          Times are in {draft.timezone.replace(/_/g, " ")}. Reminders start once notifications are turned on.
+          Times are in {draft.timezone.replace(/_/g, " ")}.
         </p>
         {phoneTimezone && phoneTimezone !== draft.timezone && (
           <button type="button" onClick={() => update("timezone", phoneTimezone)} className="mt-1 min-h-11 text-left text-sm font-semibold text-brand-text">
@@ -205,6 +219,8 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           </button>
         )}
       </section>
+
+      <NotificationsSection />
 
       <section>
         <h2 className="type-section mt-7 mb-3">Your orders</h2>

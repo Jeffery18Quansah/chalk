@@ -6,6 +6,7 @@ import { useOrder, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
 import { longDate, longDateOf, paidText, whatsappNumber } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmSheet from "@/components/confirm-sheet";
+import { LostIllustration } from "@/components/illustrations";
 import ErrorPanel from "@/components/error-panel";
 import OrderPhoto from "@/components/order-photo";
 import { requireProfile } from "@/lib/guards";
@@ -79,8 +80,11 @@ function OrderDetailsPage() {
             <ErrorPanel title="Couldn't load this order." onRetry={() => void orderQuery.refetch()} />
           ) : (
             <>
-              <h1 className="type-section mt-6">Order not found</h1>
-              <p className="mt-2 text-ink-soft">It may have been removed.</p>
+              <div className="mt-8 text-center">
+                <LostIllustration />
+                <h1 className="type-section mt-4">Order not found</h1>
+                <p className="mt-1.5 text-ink-soft">It may have been removed, or the link is wrong.</p>
+              </div>
               <Link to={paths.today} className={buttonVariants({ variant: "secondary", className: "mt-6 w-full" })}>
                 Go to Today
               </Link>

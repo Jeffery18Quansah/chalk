@@ -8,6 +8,8 @@ import OrderCardSkeleton from "@/components/order-card-skeleton";
 import { dueNote, isLate } from "@/lib/order-rules";
 import ChoiceButton from "@/components/choice-button";
 import { buttonVariants } from "@/components/ui/button";
+import { DeliveredIllustration, HandOverIllustration, NoMatchIllustration, NoOrdersIllustration } from "@/components/illustrations";
+import EmptyState from "@/components/empty-state";
 import ErrorPanel from "@/components/error-panel";
 import OrderCard from "@/components/order-card";
 import type { OrderModel } from "@/models/order";
@@ -31,10 +33,10 @@ export const Route = createFileRoute("/_tabs/orders")({
   component: OrdersPage,
 });
 
-const emptyText = {
-  to_do: "Nothing to do.",
-  ready: "Nothing waiting to be handed over.",
-  delivered: "Nothing delivered yet.",
+const empty = {
+  to_do: { title: "Nothing to do", line: "New orders show up here until they're ready.", Illustration: NoOrdersIllustration },
+  ready: { title: "Nothing to hand over", line: "Orders you mark ready wait here for the customer.", Illustration: HandOverIllustration },
+  delivered: { title: "Nothing delivered yet", line: "Handed-over orders are kept here.", Illustration: DeliveredIllustration },
 };
 
 function OrdersPage() {
@@ -66,6 +68,7 @@ function OrdersPage() {
 
   // variables
   const today = todayIn(profile.timezone);
+  const EmptyIllustration = empty[show].Illustration;
 
   // functions
   const noteFor = (order: OrderModel) => {
@@ -115,15 +118,27 @@ function OrdersPage() {
         ) : ordersQuery.isError && !ordersQuery.data ? (
           <ErrorPanel title="Couldn't load your orders." onRetry={() => void ordersQuery.refetch()} />
         ) : orders.length === 0 ? (
-          <div className="mt-8 text-center">
-            <p className="text-ink-soft">{q ? `No orders match “${q}”.` : emptyText[show]}</p>
-            {!q && show === "to_do" && (
-              <Link to={paths.orders.add} className={buttonVariants({ className: "mt-4 w-full text-[17px]" })}>
-                <PlusIcon size={20} weight="bold" aria-hidden="true" />
-                Add order
-              </Link>
-            )}
-          </div>
+          q ? (
+            <EmptyState
+              illustration={<NoMatchIllustration />}
+              title={`No match for “${q}”`}
+              line="Try part of a name, a phone number or a word from the details."
+            />
+          ) : (
+            <EmptyState
+              illustration={<EmptyIllustration />}
+              title={empty[show].title}
+              line={empty[show].line}
+              action={
+                show === "to_do" && (
+                  <Link to={paths.orders.add} className={buttonVariants({ className: "w-full text-[17px]" })}>
+                    <PlusIcon size={20} weight="bold" aria-hidden="true" />
+                    Add order
+                  </Link>
+                )
+              }
+            />
+          )
         ) : (
           <>
             {ordersQuery.isError && <p className="mb-3 text-sm text-ink-soft">No connection. Showing your saved orders.</p>}

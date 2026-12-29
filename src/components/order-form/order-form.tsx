@@ -13,6 +13,7 @@ import { addOrderFormSchema } from "@/schemas/order";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
 import { shrinkPhoto } from "@/lib/photo";
+import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
 import ReadyByPicker from "./ready-by-picker";
@@ -47,6 +48,15 @@ interface Photo {
 }
 
 const moreFields = ["item", "details", "phone", "notes", "price", "paid"];
+
+/** After a failed save, bring the first problem into view (after React has shown the messages). */
+function focusFirstError(root: HTMLElement | null) {
+  window.requestAnimationFrame(() => {
+    const field = root?.querySelector<HTMLElement>("[aria-invalid=true], [data-error]");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.focus({ preventScroll: true });
+  });
+}
 
 function moneyText(minor: number | null): string {
   return minor === null ? "" : String(minor / 100);
@@ -155,15 +165,20 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
     setPhotoBusy(true);
     setPhotoError(null);
     shrinkPhoto(file)
-      .then((blob) => setPhoto({ blob, url: URL.createObjectURL(blob) }))
+      .then((blob) => {
+        haptic();
+        setPhoto({ blob, url: URL.createObjectURL(blob) });
+      })
       .catch((error: Error) => setPhotoError(error.message))
       .finally(() => setPhotoBusy(false));
   };
 
   const submit = () => {
     if (!parsed.success) {
+      haptic("warning");
       setShowErrors(true);
       if (parsed.error.issues.some((issue) => moreFields.includes(String(issue.path[0])))) setShowMore(true);
+      focusFirstError(scope.current);
       return;
     }
 
@@ -185,8 +200,10 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
       updateOrder.mutate(
         { order, changes: fields, photo: photo?.blob ?? null },
         {
+          onError: () => haptic("warning"),
           onSuccess: () => {
-            toast("Changes saved");
+            haptic("success");
+            toast.success("Changes saved");
             void navigate({ to: paths.orders.detailRoute, params: { orderId: order.id }, replace: true });
           },
         },
@@ -197,8 +214,10 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
     createOrder.mutate(
       { photo: photo?.blob ?? null, order: { ...fields, ordered_on: today } },
       {
+        onError: () => haptic("warning"),
         onSuccess: () => {
-          toast("Order saved");
+          haptic("success");
+          toast.success("Order saved");
           void navigate({ to: paths.today, replace: true });
         },
       },

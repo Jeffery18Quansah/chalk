@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { haptic } from "@/lib/haptics";
+
 import type { OrderModel, OrderStatus } from "@/models/order";
 import { setOrderStatusService, statusChanges } from "@/services/orders";
 
@@ -33,7 +35,8 @@ export const useSetOrderStatus = () => {
     },
     onError: (_error, _input, context) => {
       for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
-      toast("Couldn't save that change. Check your connection and try again.");
+      haptic("warning");
+      toast.error("Couldn't save that change. Check your connection and try again.");
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
   });
@@ -52,13 +55,20 @@ export const useStatusWithUndo = () => {
 
   return (order: Pick<OrderModel, "id" | "status">, status: OrderStatus) => {
     const previous = order.status;
+    haptic(status === "cancelled" ? "warning" : "success");
     setStatus.mutate(
       { id: order.id, status },
       {
         onSuccess: () => {
-          toast(doneMessages[status], {
+          toast.success(doneMessages[status], {
             duration: 6000,
-            action: { label: "Undo", onClick: () => setStatus.mutate({ id: order.id, status: previous }) },
+            action: {
+              label: "Undo",
+              onClick: () => {
+                haptic();
+                setStatus.mutate({ id: order.id, status: previous });
+              },
+            },
           });
         },
       },

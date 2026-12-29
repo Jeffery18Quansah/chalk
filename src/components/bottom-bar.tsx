@@ -1,6 +1,7 @@
 import { GearIcon, ListBulletsIcon, PlusIcon, SunIcon, type Icon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
 interface TabInterface {
@@ -27,7 +28,8 @@ export default function BottomBar() {
             key={tab.to}
             to={tab.to}
             activeOptions={{ exact: true }}
-            className="grid min-h-12 justify-items-center gap-[3px] text-xs font-semibold text-ink-faint data-[status=active]:text-brand-text"
+            onClick={() => haptic()}
+            className="grid min-h-12 justify-items-center gap-[3px] text-xs font-semibold text-ink-faint transition-transform duration-150 active:scale-90 data-[status=active]:text-brand-text"
           >
             {({ isActive }) => (
               <>
@@ -41,7 +43,8 @@ export default function BottomBar() {
         <Link
           to={paths.orders.add}
           aria-label="Add order"
-          className="flex h-[50px] items-center gap-1.5 rounded-full bg-action pr-5 pl-[15px] text-base font-semibold text-action-ink active:bg-brand-deep active:text-white"
+          onClick={() => haptic()}
+          className="flex h-[50px] items-center gap-1.5 rounded-full bg-action pr-5 pl-[15px] text-base font-semibold text-action-ink shadow-[0_6px_20px_rgb(91_33_80/0.28)] transition-transform duration-150 active:scale-95 active:bg-brand-deep active:text-white"
         >
           <PlusIcon size={22} weight="bold" aria-hidden="true" />
           Add

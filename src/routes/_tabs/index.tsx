@@ -7,6 +7,9 @@ import { useOpenOrders, usePhotoUrls, useProfile, useStatusWithUndo } from "@/ho
 import logoOnBrand from "@/assets/chalk-horizontal-on-plum.svg";
 import OrderCardSkeleton from "@/components/order-card-skeleton";
 import { buttonVariants } from "@/components/ui/button";
+import { AllClearIllustration, NoOrdersIllustration } from "@/components/illustrations";
+import EmptyState from "@/components/empty-state";
+import ChalkDust from "@/components/chalk-dust";
 import ErrorPanel from "@/components/error-panel";
 import { todayIn } from "@/lib/due-dates";
 import { longDate } from "@/lib/format";
@@ -57,8 +60,9 @@ function TodayPage() {
 
   return (
     <>
-      <header className="bg-brand px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[22px] text-white">
-        <div className="mx-auto max-w-md">
+      <header className="relative overflow-hidden bg-brand px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[22px] text-white">
+        <ChalkDust />
+        <div className="relative mx-auto max-w-md">
           <div className="flex h-11 items-center">
             <img src={logoOnBrand} alt="Chalk" className="-ml-1 h-10 w-auto" />
           </div>
@@ -94,23 +98,31 @@ function TodayPage() {
               </button>
             </div>
             {dayOrders.length === 0 ? (
-              <p className="text-ink-soft">Nothing due that day.</p>
+              <EmptyState illustration={<AllClearIllustration className="w-32" />} title="Nothing due that day" line="A good day to get ahead." />
             ) : (
               <OrderGroup orders={dayOrders} showDue={false} {...groupProps} />
             )}
           </>
         ) : nothingSoon ? (
-          <div className="mt-8 text-center">
-            <p className="text-ink-soft">
-              {orders.length === 0 ? "No orders yet." : "Nothing late, due today or tomorrow. Tap a day above to see what's coming."}
-            </p>
-            {orders.length === 0 && (
-              <Link to={paths.orders.add} className={buttonVariants({ className: "mt-4 w-full text-[17px]" })}>
-                <PlusIcon size={20} weight="bold" aria-hidden="true" />
-                Add order
-              </Link>
-            )}
-          </div>
+          orders.length === 0 ? (
+            <EmptyState
+              illustration={<NoOrdersIllustration />}
+              title="Nothing on the board"
+              line="Add an order when it comes in. It takes a photo and a name."
+              action={
+                <Link to={paths.orders.add} className={buttonVariants({ className: "w-full text-[17px]" })}>
+                  <PlusIcon size={20} weight="bold" aria-hidden="true" />
+                  Add order
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState
+              illustration={<AllClearIllustration />}
+              title="All clear"
+              line="Nothing late, due today or tomorrow. Tap a day above to see what's coming."
+            />
+          )
         ) : (
           <>
             <OrderGroup title="Late" late orders={groups.late} {...groupProps} />

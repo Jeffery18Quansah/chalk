@@ -11,6 +11,7 @@ import { setupFormSchema } from "@/schemas/setup";
 import { Button } from "@/components/ui/button";
 import { skipIfSetUp } from "@/lib/guards";
 import { useSaveSetup } from "@/hooks";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { paths } from "@/paths";
 
@@ -65,10 +66,17 @@ function SetupPage() {
   };
 
   const save = () => {
-    if (!parsed.success) return setShowErrors(true);
+    if (!parsed.success) {
+      haptic("warning");
+      return setShowErrors(true);
+    }
 
     saveSetup.mutate(parsed.data, {
-      onSuccess: () => void navigate({ to: paths.today, replace: true }),
+      onError: () => haptic("warning"),
+      onSuccess: () => {
+        haptic("success");
+        void navigate({ to: paths.today, replace: true });
+      },
     });
   };
 
