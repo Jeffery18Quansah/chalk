@@ -15,6 +15,7 @@ import { todayIn } from "@/lib/due-dates";
 import { longDate } from "@/lib/format";
 import { paths } from "@/paths";
 
+import LinkRequests from "./-today/link-requests";
 import OrderGroup from "./-today/order-group";
 import WeekBoard from "./-today/week-board";
 
@@ -82,6 +83,8 @@ function TodayPage() {
         {openOrders.isError && openOrders.data && (
           <p className="mt-6 rounded-input bg-surface px-4 py-3.5 text-sm text-ink-soft">No connection. Showing your saved orders.</p>
         )}
+
+        {!day && <LinkRequests itemWord={profile.item_word} />}
 
         {openOrders.isPending ? (
           <div className="mt-9">

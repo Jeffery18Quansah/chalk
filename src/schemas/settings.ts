@@ -1,6 +1,18 @@
 import { z } from "zod";
 
+import { parseMoneyToMinor } from "@/lib/money";
+
 const hour = z.number().int().min(0).max(23);
+
+// An amount in cedis, saved as pesewas. Empty means none.
+const optionalMoney = z.string().transform((text, ctx) => {
+  const minor = parseMoneyToMinor(text);
+  if (minor === undefined) {
+    ctx.addIssue({ code: "custom", message: "Enter an amount like 100 or 50.00" });
+    return z.NEVER;
+  }
+  return minor;
+});
 
 export const settingsFormSchema = z.object({
   businessName: z
@@ -18,6 +30,8 @@ export const settingsFormSchema = z.object({
     .transform((text) => (text === "" ? null : Number(text)))
     .pipe(z.number({ message: "Enter a number" }).int("Enter a whole number").min(1, "At least 1").max(999, "At most 999").nullable()),
   workingDays: z.array(z.number().int().min(0).max(6)).min(1, "Choose at least one working day"),
+  deposit: optionalMoney,
+  rushFee: optionalMoney,
   morningHour: hour,
   eveningHour: hour,
   eveningNudge: z.boolean(),

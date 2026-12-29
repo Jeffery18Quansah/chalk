@@ -8,11 +8,13 @@ import ChoiceButton from "@/components/choice-button";
 import type { ProfileModel, Weekday } from "@/models/profile";
 import { useProfile, useUpdateProfile } from "@/hooks";
 import { Button } from "@/components/ui/button";
+import { minorToInputText } from "@/lib/money";
 import { todayIn } from "@/lib/due-dates";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 import NotificationsSection from "./-settings/notifications-section";
+import OrderLinkSection from "./-settings/order-link-section";
 import ExportButton from "./-settings/export-button";
 
 export const Route = createFileRoute("/_tabs/settings")({
@@ -35,6 +37,8 @@ interface Draft {
   detailsLabel: string;
   usualDays: string;
   maxPerDay: string;
+  deposit: string;
+  rushFee: string;
   workingDays: Weekday[];
   morningHour: number;
   eveningHour: number;
@@ -61,6 +65,8 @@ function draftFrom(profile: ProfileModel): Draft {
     detailsLabel: profile.details_label,
     usualDays: String(profile.usual_days),
     maxPerDay: profile.max_per_day === null ? "" : String(profile.max_per_day),
+    deposit: minorToInputText(profile.deposit_minor),
+    rushFee: minorToInputText(profile.rush_fee_minor),
     workingDays: [...profile.working_days].sort(),
     morningHour: profile.morning_hour,
     eveningHour: profile.evening_hour,
@@ -106,6 +112,8 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         details_label: form.detailsLabel,
         usual_days: form.usualDays,
         max_per_day: form.maxPerDay,
+        deposit_minor: form.deposit,
+        rush_fee_minor: form.rushFee,
         working_days: form.workingDays as Weekday[],
         morning_hour: form.morningHour,
         evening_hour: form.eveningHour,
@@ -236,6 +244,16 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           </button>
         )}
       </section>
+
+      <OrderLinkSection
+        profile={profile}
+        dirty={dirty}
+        deposit={draft.deposit}
+        rushFee={draft.rushFee}
+        onDepositChange={(value) => update("deposit", value)}
+        onRushFeeChange={(value) => update("rushFee", value)}
+        errors={errors}
+      />
 
       <NotificationsSection />
 

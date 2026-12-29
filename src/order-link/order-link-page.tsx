@@ -1,0 +1,320 @@
+import { useEffect, useRef, useState } from "react";
+
+import { checkOrderRequest, addDays } from "../../supabase/functions/_shared/order-link-rules";
+import { DeliveredIllustration, LostIllustration } from "@/components/illustrations";
+import type { FieldErrors, OrderLinkInfoModel } from "@/models/order-link";
+import { getOrderLinkService, LinkOffError, sendOrderRequestService } from "@/services/order-link";
+import TextField from "@/components/order-form/text-field";
+import ChoiceButton from "@/components/choice-button";
+import { formatMoney, longDate } from "@/lib/format";
+import ErrorPanel from "@/components/error-panel";
+import { Button } from "@/components/ui/button";
+import { haptic } from "@/lib/haptics";
+
+type Page =
+  | { state: "loading" }
+  | { state: "link_off" }
+  | { state: "load_failed" }
+  | { state: "form"; info: OrderLinkInfoModel }
+  | { state: "sent"; info: OrderLinkInfoModel; neededBy: string };
+
+interface Draft {
+  customerName: string;
+  phone: string;
+  item: string;
+  details: string;
+  speed: "standard" | "rush";
+  neededBy: string;
+  website: string;
+}
+
+const emptyDraft: Draft = { customerName: "", phone: "", item: "", details: "", speed: "standard", neededBy: "", website: "" };
+
+/** The token in /o/<token>. */
+function tokenFromAddress(): string {
+  return window.location.pathname.split("/")[2] ?? "";
+}
+
+/** The public page a customer opens from the business's order link. */
+export default function OrderLinkPage() {
+  // state
+  const [page, setPage] = useState<Page>({ state: "loading" });
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // hooks
+  // One id per order: a double tap or a retry sends the same id, so the business gets it once.
+  const requestId = useRef(crypto.randomUUID());
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // variables
+  const token = tokenFromAddress();
+
+  // effect
+  useEffect(() => {
+    load();
+    // Loads once when the page opens: the token never changes on this page.
+  }, []);
+
+  // functions
+  function load() {
+    setPage({ state: "loading" });
+    getOrderLinkService(token)
+      .then((info) => setPage({ state: "form", info }))
+      .catch((error: unknown) => setPage({ state: error instanceof LinkOffError ? "link_off" : "load_failed" }));
+  }
+
+  const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+  };
+
+  const showFirstError = () => {
+    window.requestAnimationFrame(() => {
+      const field = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true], [data-error]");
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.focus({ preventScroll: true });
+    });
+  };
+
+  const send = (info: OrderLinkInfoModel) => {
+    if (sending) return;
+    setProblem(null);
+
+    const input = {
+      token,
+      requestId: requestId.current,
+      customerName: draft.customerName,
+      phone: draft.phone,
+      item: draft.item,
+      details: draft.details,
+      speed: draft.speed,
+      neededBy: draft.speed === "rush" ? draft.neededBy : null,
+      website: draft.website,
+    };
+
+    const checked = checkOrderRequest(input, { today: info.today, standardDate: info.standardDate });
+    if (!checked.ok) {
+      haptic("warning");
+      setErrors(checked.errors);
+      showFirstError();
+      return;
+    }
+
+    setSending(true);
+    sendOrderRequestService(input)
+      .then((result) => {
+        if (result.result === "sent") {
+          haptic("success");
+          setPage({ state: "sent", info, neededBy: result.neededBy });
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        haptic("warning");
+        if (result.result === "invalid") {
+          setErrors(result.fields);
+          showFirstError();
+        } else if (result.result === "link_off") setPage({ state: "link_off" });
+        else if (result.result === "too_many") setProblem("Too many orders were sent from here in the last hour. Please try again later.");
+        else setProblem("Something went wrong on our side. Your order wasn't sent. Please tap Send order again.");
+      })
+      .catch(() => {
+        haptic("warning");
+        setProblem("No connection. Your order hasn't been sent yet. Check your signal, then tap Send order again.");
+      })
+      .finally(() => setSending(false));
+  };
+
+  const sendAnother = () => {
+    requestId.current = crypto.randomUUID();
+    setDraft(emptyDraft);
+    setErrors({});
+    if (page.state === "sent") setPage({ state: "form", info: page.info });
+  };
+
+  if (page.state === "loading") {
+    return (
+      <div aria-hidden="true" className="mx-auto max-w-md">
+        <div className="h-[170px] animate-pulse bg-brand" />
+        <div className="space-y-6 px-6 pt-8">
+          {[0, 1, 2].map((index) => (
+            <div key={index}>
+              <div className="h-4 w-28 animate-pulse rounded-full bg-surface" />
+              <div className="mt-2.5 h-[52px] animate-pulse rounded-input bg-surface" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (page.state === "link_off") {
+    return (
+      <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+64px)] text-center">
+        <LostIllustration />
+        <h1 className="type-section mt-6">This order link is switched off</h1>
+        <p className="mt-2 text-ink-soft">Ask the business for their new link, or message them directly.</p>
+      </main>
+    );
+  }
+
+  if (page.state === "load_failed") {
+    return (
+      <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+24px)]">
+        <ErrorPanel title="Couldn't open this order page." onRetry={load} />
+      </main>
+    );
+  }
+
+  const { info } = page;
+  const business = info.businessName ?? "The business";
+  const rushFee = info.rushFeeMinor ? formatMoney(info.rushFeeMinor) : null;
+  const deposit = info.depositMinor ? formatMoney(info.depositMinor) : null;
+
+  if (page.state === "sent") {
+    return (
+      <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+56px)] pb-10 text-center">
+        <DeliveredIllustration />
+        <h1 className="type-section mt-6">Order sent</h1>
+        <p className="mx-auto mt-2 max-w-72 leading-relaxed text-ink-soft">
+          {business} will confirm it soon. You asked for it by {longDate(page.neededBy)}.
+        </p>
+        {deposit && <p className="mx-auto mt-3 max-w-72 text-sm text-ink-soft">They'll tell you how to pay the {deposit} deposit.</p>}
+        <Button variant="secondary" className="mt-8 w-full" onClick={sendAnother}>
+          Send another order
+        </Button>
+      </main>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+      <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8 text-white">
+        <h1 className="type-headline">{info.businessName ? `Order from ${info.businessName}` : "Send your order"}</h1>
+        <p className="mt-2 text-white/85">Send your details. {business} will confirm.</p>
+      </header>
+
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(info);
+        }}
+        className="flex flex-1 flex-col"
+      >
+        <main className="flex-1 px-6 pb-10">
+          <TextField
+            id="customer-name"
+            label="Your name"
+            autoComplete="name"
+            autoCapitalize="words"
+            value={draft.customerName}
+            onChange={(value) => update("customerName", value)}
+            error={errors.customerName}
+          />
+          <TextField
+            id="phone"
+            label="Phone number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={draft.phone}
+            onChange={(value) => update("phone", value)}
+            error={errors.phone}
+          />
+          <TextField
+            id="item"
+            label="What would you like?"
+            autoCapitalize="sentences"
+            value={draft.item}
+            onChange={(value) => update("item", value)}
+            error={errors.item}
+          />
+          <TextField
+            id="details"
+            label={info.detailsLabel}
+            multiline
+            value={draft.details}
+            onChange={(value) => update("details", value)}
+            error={errors.details}
+          />
+
+          <fieldset className="mt-6">
+            <legend className="mb-2.5 block text-[15px] font-semibold">When do you need it?</legend>
+            <div className="grid grid-cols-2 gap-2.5">
+              <ChoiceButton selected={draft.speed === "standard"} onClick={() => update("speed", "standard")} className="min-h-16 rounded-input py-2.5">
+                About {info.usualDays} {info.usualDays === 1 ? "day" : "days"}
+                <small className="block text-[13px] font-medium text-ink-soft [[aria-pressed=true]_&]:text-inherit">
+                  Ready {longDate(info.standardDate)}
+                </small>
+              </ChoiceButton>
+              <ChoiceButton
+                selected={draft.speed === "rush"}
+                selectedClassName="bg-rush text-rush-ink"
+                onClick={() => update("speed", "rush")}
+                className="min-h-16 rounded-input py-2.5"
+              >
+                Sooner
+                <small className="block text-[13px] font-medium text-ink-soft [[aria-pressed=true]_&]:text-inherit">
+                  {rushFee ? `+${rushFee} rush fee` : "Pick a date"}
+                </small>
+              </ChoiceButton>
+            </div>
+
+            {draft.speed === "rush" && (
+              <div className="mt-5">
+                <label htmlFor="needed-by" className="mb-2.5 block text-[15px] font-semibold">
+                  Date you need it
+                </label>
+                <input
+                  id="needed-by"
+                  type="date"
+                  min={info.today}
+                  max={addDays(info.standardDate, -1)}
+                  value={draft.neededBy}
+                  onChange={(event) => update("neededBy", event.target.value)}
+                  aria-invalid={Boolean(errors.neededBy)}
+                  aria-describedby={errors.neededBy ? "needed-by-error" : undefined}
+                  className="h-[52px] w-full rounded-input bg-surface px-4 text-[17px] aria-[invalid=true]:inset-ring-2 aria-[invalid=true]:inset-ring-late"
+                />
+                {errors.neededBy && (
+                  <p id="needed-by-error" className="mt-2.5 text-sm font-semibold text-late">
+                    {errors.neededBy}
+                  </p>
+                )}
+                {rushFee && <p className="mt-2.5 text-sm text-ink-soft">Rush adds {rushFee} to the price.</p>}
+              </div>
+            )}
+          </fieldset>
+
+          {deposit && (
+            <p className="mt-8 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
+              A <b className="text-ink">{deposit}</b> deposit confirms your order. {business} will tell you how to pay it.
+            </p>
+          )}
+
+          {/* A trap for bots: hidden from people and screen readers. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input id="website" tabIndex={-1} autoComplete="off" value={draft.website} onChange={(event) => update("website", event.target.value)} />
+          </div>
+        </main>
+
+        <div className="sticky bottom-0 grid gap-3 border-t border-line bg-page px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
+          {problem && (
+            <p role="alert" className="rounded-card bg-late-soft p-4 text-sm font-semibold text-late">
+              {problem}
+            </p>
+          )}
+          <Button type="submit" className="w-full text-[17px]" disabled={sending}>
+            {sending ? "Sending…" : "Send order"}
+          </Button>
+          <p className="text-center text-xs text-ink-faint">Orders are kept with Chalk</p>
+        </div>
+      </form>
+    </div>
+  );
+}

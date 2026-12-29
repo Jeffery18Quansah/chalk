@@ -4,3 +4,7 @@ project_id = "chalk"
 # push-test checks the signed-in account itself, so Supabase's own check is off.
 [functions.push-test]
 verify_jwt = false
+
+[functions.order-link]
+# Customers call this from the order link without signing in. It checks the link token itself.
+verify_jwt = false

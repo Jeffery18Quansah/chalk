@@ -16,6 +16,9 @@ export interface ProfileModel {
   evening_nudge: boolean;
   timezone: string;
   order_link_token: string | null;
+  /** Shown on the order link. Null means not shown. */
+  deposit_minor: number | null;
+  rush_fee_minor: number | null;
   created_at: string;
   updated_at: string;
 }

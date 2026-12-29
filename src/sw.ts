@@ -19,7 +19,8 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // Every page of the app opens from the cached index.html, even offline.
-registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
+// Order links (/o/<token>) are the customer page, not the app, so the app must not answer them.
+registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html"), { denylist: [/^\/o\//, /^\/order\.html/] }));
 
 self.addEventListener("install", () => {
   void self.skipWaiting();

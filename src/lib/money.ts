@@ -14,3 +14,8 @@ export function parseMoneyToMinor(text: string): number | null | undefined {
   const pesewas = Number((match[2] ?? "").padEnd(2, "0"));
   return cedis * 100 + pesewas;
 }
+
+/** Pesewas back to text for an input box: 5000 → "50", 1250 → "12.5", null → "". */
+export function minorToInputText(minor: number | null): string {
+  return minor === null ? "" : String(minor / 100);
+}

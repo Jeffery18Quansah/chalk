@@ -13,6 +13,7 @@ import { addOrderFormSchema } from "@/schemas/order";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
 import { MAX_PHOTOS, shrinkPhoto } from "@/lib/photo";
+import { minorToInputText } from "@/lib/money";
 import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
@@ -58,10 +59,6 @@ function focusFirstError(root: HTMLElement | null) {
   });
 }
 
-function moneyText(minor: number | null): string {
-  return minor === null ? "" : String(minor / 100);
-}
-
 /** Add order and Edit order. Everything typed stays on screen if saving fails. */
 export default function OrderForm({ profile, order }: OrderFormInterface) {
   // variables
@@ -92,8 +89,8 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           details: order.details ?? "",
           phone: order.phone ?? "",
           notes: order.notes ?? "",
-          price: moneyText(order.price_minor),
-          paid: moneyText(order.paid_minor),
+          price: minorToInputText(order.price_minor),
+          paid: minorToInputText(order.paid_minor),
         }
       : {
           customerName: "",
