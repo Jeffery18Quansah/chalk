@@ -1,0 +1,36 @@
+export type OrderSpeed = "standard" | "rush";
+
+export type OrderStatus = "to_do" | "ready" | "delivered" | "cancelled";
+
+export type OrderSource =
+  | "snapchat"
+  | "whatsapp"
+  | "instagram"
+  | "tiktok"
+  | "call"
+  | "in_person"
+  | "link"
+  | "other";
+
+/** One row of the orders table. Dates are "YYYY-MM-DD" strings; money is in pesewas. */
+export interface OrderModel {
+  id: string;
+  owner_id: string;
+  customer_name: string;
+  item: string | null;
+  speed: OrderSpeed;
+  status: OrderStatus;
+  source: OrderSource;
+  ordered_on: string;
+  due_on: string;
+  photo_path: string | null;
+  phone: string | null;
+  details: string | null;
+  notes: string | null;
+  price_minor: number | null;
+  paid_minor: number | null;
+  ready_at: string | null;
+  delivered_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

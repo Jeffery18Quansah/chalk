@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chalk: design preview</title>
+<style>
+@font-face { font-family: "Bricolage Grotesque Variable"; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Figtree Variable"; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; }
+
+/* Tokens. DESIGN.md holds the same values. */
+:root {
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --brand: #5B2150; --brand-deep: #3D1236; --on-brand: #FFFFFF; --brand-light: #E9AEDB;
+  --chalk: #FFB3C6; --rush: #FFD23F; --on-rush: #1E141C;
+}
+.screen {
+  --page: #FFFFFF; --surface: #F6F2F5; --ink: #1E141C; --ink-soft: #5A4D57; --ink-faint: #6C5F69;
+  --line: #E5DCE2; --brand-text: #5B2150; --brand-soft: #F5E4F0; --late: #BF3328; --late-soft: #FBE4E1;
+}
+.screen.dark {
+  --page: #171016; --surface: #261C24; --ink: #F4EFF3; --ink-soft: #C6B9C3; --ink-faint: #A5979F;
+  --line: #3D3039; --brand-text: #E9AEDB; --brand-soft: #43243C; --late: #FF8070; --late-soft: #3B1F1D;
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: #ECE7EA; color: #1E141C; font-family: var(--font-sans); padding: 40px 24px 80px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -.02em; line-height: 1.08; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2.5px solid currentColor; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.intro { max-width: 1240px; margin: 0 auto 36px; }
+.intro img { height: 56px; display: block; margin: 0 0 14px -6px; }
+.intro p { max-width: 60ch; font-size: 17px; line-height: 1.5; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, 375px); gap: 44px 32px; justify-content: center; max-width: 1240px; margin: auto; }
+.wall figcaption { font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+.screen { width: 375px; height: 780px; overflow: hidden; border-radius: 36px; background: var(--page); color: var(--ink); position: relative; display: flex; flex-direction: column; }
+.body { flex: 1; overflow: hidden; padding: 0 20px; }
+
+/* Coloured band at the top of main screens */
+.band { background: var(--brand); color: var(--on-brand); padding: 20px 20px 22px; }
+.band .top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.band .top img { height: 40px; margin-left: -4px; }
+.band h2 { font-size: 34px; font-weight: 700; margin-top: 18px; }
+.band p { font-size: 16px; margin-top: 6px; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .16); font-weight: 700; }
+
+/* Week board: one chalk stroke per order, in fives, the way people count on a blackboard */
+.week { background: var(--brand-deep); color: #fff; border-radius: 18px; display: grid; grid-template-columns: repeat(7, 1fr); margin: 20px -6px 0; padding: 4px; }
+.week button { min-height: 90px; padding: 9px 0; border-radius: 14px; display: grid; justify-items: center; align-content: start; gap: 2px; }
+.week .now { background: var(--brand); }
+.week span { font-size: 12px; font-weight: 600; color: #EBD8E6; }
+.week b { font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.week svg { width: 34px; height: 22px; margin-top: 3px; }
+
+.group { font-size: 20px; font-weight: 600; margin: 22px 0 10px; }
+.group.late { color: var(--late); }
+.order { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center; background: var(--surface); border-radius: 20px; padding: 10px 12px 10px 10px; margin-bottom: 10px; }
+.photo { width: 60px; height: 68px; border-radius: 13px; display: grid; place-items: center; }
+.photo svg { width: 48px; }
+.order strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.order small { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 3px; }
+.order small.late { color: var(--late); font-weight: 600; }
+.pill { display: inline-block; background: var(--rush); color: var(--on-rush); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; margin-top: 5px; }
+.ready { height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--line); background: var(--page); font-weight: 600; font-size: 14px; }
+
+.tabs { height: 74px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: start; padding: 10px 14px 0 6px; background: var(--page); }
+.tabs button { font-size: 12px; font-weight: 600; color: var(--ink-faint); display: grid; justify-items: center; gap: 3px; min-height: 48px; }
+.tabs .on { color: var(--brand-text); }
+.icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .add { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 20px 0 15px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 16px; }
+.dark .tabs .add, .dark .primary { background: var(--brand-light); color: #1E141C; }
+
+.bar { display: flex; align-items: center; gap: 6px; padding: 20px 12px 8px; }
+.bar button { width: 44px; height: 44px; display: grid; place-items: center; }
+.bar h2 { font-size: 22px; font-weight: 700; }
+.label { display: block; font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+.input { width: 100%; height: 52px; border: 0; border-radius: 16px; background: var(--surface); padding: 0 16px; font-size: 17px; }
+.addphoto { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; background: var(--surface); border-radius: 20px; padding: 10px; }
+.addphoto small { display: block; color: var(--ink-soft); font-size: 14px; margin-top: 2px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button { height: 52px; border-radius: 16px; background: var(--surface); font-weight: 600; font-size: 16px; }
+.seg .rushon { background: var(--rush); color: var(--on-rush); }
+.days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.days button { min-height: 48px; background: var(--surface); border-radius: 16px; padding: 9px 0; font-weight: 600; font-size: 15px; }
+.days small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.days .on { background: var(--brand-soft); color: var(--brand-text); box-shadow: inset 0 0 0 2px var(--brand-text); }
+.days .on small { color: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { height: 44px; padding: 0 15px; border-radius: 99px; background: var(--surface); font-weight: 600; font-size: 15px; }
+.chips .on { background: var(--brand-soft); color: var(--brand-text); box-shadow: inset 0 0 0 2px var(--brand-text); }
+.primary { width: 100%; height: 54px; border-radius: 99px; background: var(--brand); color: #fff; font-weight: 600; font-size: 17px; }
+.second { width: 100%; height: 54px; border-radius: 99px; background: var(--surface); font-weight: 600; font-size: 16px; }
+.foot { padding: 12px 20px 26px; display: grid; gap: 10px; }
+
+.big { height: 230px; border-radius: 28px; display: grid; place-items: center; background: #DCE7F7; }
+.big svg { width: 168px; }
+.detail h2 { font-size: 26px; font-weight: 700; margin: 18px 0 4px; }
+.detail > p { color: var(--ink-soft); font-size: 16px; }
+.left { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin: 20px 0 10px; }
+/* Days strip: one block per day between ordering and the due date */
+.strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.strip span { height: 14px; border-radius: 5px; background: var(--line); }
+.strip .past { background: var(--brand-text); }
+.ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); margin-top: 8px; }
+.facts { margin-top: 18px; }
+.facts div { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.facts dt { color: var(--ink-soft); } .facts dd { font-weight: 600; }
+
+.lock { background: #3D1236; color: #fff; padding: 70px 14px; }
+.lock time { display: block; text-align: center; font-size: 80px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.lock .date { text-align: center; font-size: 19px; font-weight: 500; margin-bottom: 8px; }
+.note { background: #FAF6F9; color: #1E141C; border-radius: 22px; padding: 13px 14px; display: grid; grid-template-columns: 40px 1fr; gap: 11px; margin-top: 12px; font-size: 15px; line-height: 1.35; }
+.note img { width: 40px; border-radius: 10px; }
+.note strong { display: flex; justify-content: space-between; } .note time { font: inherit; font-size: 13px; font-weight: 400; color: #5A4D57; letter-spacing: 0; }
+.lock h3 { font-size: 15px; font-family: var(--font-sans); letter-spacing: 0; margin: 34px 6px 0; }
+
+.hero svg.shelf { width: 100%; display: block; margin-top: 16px; }
+.welcome h2 { font-size: 33px; font-weight: 700; margin: 26px 0 10px; }
+.welcome p { font-size: 17px; line-height: 1.45; color: var(--ink-soft); }
+.trades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trades button { background: var(--surface); border-radius: 20px; padding: 14px 10px 12px; font-weight: 600; font-size: 16px; display: grid; justify-items: center; gap: 8px; }
+.trades svg { height: 62px; width: 62px; }
+.trades .on { background: var(--brand-soft); color: var(--brand-text); box-shadow: inset 0 0 0 2px var(--brand-text); }
+.trades .wide { grid-column: 1 / -1; padding: 15px; }
+@media (max-width: 430px) { body { padding: 24px 0 60px; } .intro { padding: 0 20px; } .wall { grid-template-columns: 100%; } .screen { width: 100%; border-radius: 0; } .wall figcaption { padding: 0 20px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="stripe" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M1.5 0v7" stroke="#2C5AA0" stroke-width="1.6"/></pattern>
+    <pattern id="ankara" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="4.4" fill="#FFD23F"/><circle cx="7" cy="7" r="2" fill="#7B1E3A"/></pattern>
+    <symbol id="shirt" viewBox="0 0 100 104">
+      <path d="M34 8 12 20 2 50l17 7 4-10v53h54V47l4 10 17-7-10-30L66 8 50 20Z" fill="var(--c)"/>
+      <path d="M34 8 12 20 2 50l17 7 4-10v53h54V47l4 10 17-7-10-30L66 8 50 20Z" fill="var(--p, none)"/>
+      <path d="m34 8 16 12L66 8l5 11-13 11-8-10-8 10-13-11Z" fill="var(--k)"/>
+      <path d="M50 21v79M23 47V34M77 47V34" stroke="#1E141C" stroke-opacity=".28" stroke-width="1.6" fill="none"/>
+      <g fill="#1E141C" fill-opacity=".55"><circle cx="54" cy="42" r="1.8"/><circle cx="54" cy="58" r="1.8"/><circle cx="54" cy="74" r="1.8"/></g>
+    </symbol>
+    <symbol id="cake" viewBox="0 0 100 104">
+      <path d="M50 8v12" stroke="#FFD23F" stroke-width="5" stroke-linecap="round"/>
+      <rect x="28" y="22" width="44" height="34" rx="7" fill="var(--k)"/><path d="M28 31v-2a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v5c0 7-9 7-9 0 0 9-10 9-10 1 0 6-9 6-9 0 0 7-8 7-8-1 0 5-8 5-8-3Z" fill="var(--p)"/>
+      <rect x="13" y="54" width="74" height="38" rx="8" fill="var(--c)"/><path d="M13 64v-2a8 8 0 0 1 8-8h58a8 8 0 0 1 8 8v4c0 8-11 8-11 0 0 10-12 10-12 1 0 7-11 7-11 0 0 9-12 9-12 0 0 7-11 7-11-1 0 8-17 7-17-2Z" fill="var(--p)"/>
+      <path d="M5 95h90" stroke="#1E141C" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="shoe" viewBox="0 0 100 104">
+      <path d="M8 34c8 6 20 6 28-1l22 21c8 7 34 5 36 22v6H8Z" fill="var(--c)"/><path d="M8 80h86v5a5 5 0 0 1-5 5H36l-4-3v3H13a5 5 0 0 1-5-5Z" fill="var(--k)"/>
+      <path d="M41 50l8-7M49 57l8-7" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="chair" viewBox="0 0 100 104">
+      <path d="M27 60l-5 38M73 60l5 38M33 74h34" stroke="var(--k)" stroke-width="7" stroke-linecap="round"/>
+      <rect x="24" y="6" width="52" height="46" rx="13" fill="var(--c)"/><rect x="17" y="50" width="66" height="19" rx="9" fill="var(--c)"/><path d="M27 52h46" stroke="#1E141C" stroke-opacity=".25" stroke-width="3"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></symbol>
+</defs></svg>
+<header class="intro"><img src="../logo/chalk-horizontal.svg" alt="Chalk"><p>The same app for a tailor and a baker, at iPhone size. Names, prices and orders are made up. The drawings stand in for the photos each business takes.</p></header>
+<main class="wall">
+<figure><figcaption>First open</figcaption><section class="screen" id="first">
+  <div class="band hero"><div class="top"><img src="../logo/chalk-horizontal-on-plum.svg" alt="Chalk"></div>
+  <svg class="shelf" viewBox="0 0 335 196" aria-hidden="true"><path d="M4 140h327" stroke="#FFB3C6" stroke-width="7" stroke-linecap="round"/>
+    <svg x="12" y="34" width="98" height="102" viewBox="0 0 100 104" style="--c:#FFF6E3;--k:#FFF6E3;--p:#F48FA8"><use href="#cake"/></svg><svg x="120" y="33" width="98" height="102" viewBox="0 0 100 104" style="--c:#7B1E3A;--p:url(#ankara);--k:#7B1E3A"><use href="#shirt"/></svg><svg x="226" y="34" width="98" height="102" viewBox="0 0 100 104" style="--c:#4FA7AE;--k:#D9A066"><use href="#chair"/></svg>
+    <g font-family="Figtree Variable" font-weight="700" font-size="14" text-anchor="middle"><g transform="translate(61 158)"><rect x="-30" width="60" height="30" rx="15" fill="#fff"/><text y="20" fill="#1E141C">Sun</text></g><g transform="translate(169 158)"><rect x="-30" width="60" height="30" rx="15" fill="#FFD23F"/><text y="20" fill="#1E141C">Thu</text></g><g transform="translate(275 158)"><rect x="-30" width="60" height="30" rx="15" fill="#fff"/><text y="20" fill="#1E141C">Mon</text></g></g></svg></div>
+  <div class="body welcome"><h2>Never miss a delivery date</h2><p>Add an order when it comes in. Chalk reminds you before it’s due.</p></div>
+  <div class="foot"><button class="primary">Get started</button><button class="second">I already have an account</button></div></section></figure>
+
+<figure><figcaption>Set up, once</figcaption><section class="screen" id="trade"><div class="bar"><button aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h2>What do you make?</h2></div>
+  <div class="body"><div class="trades"><button><svg viewBox="0 0 100 104" style="--c:#7B1E3A;--p:url(#ankara);--k:#7B1E3A" aria-hidden="true"><use href="#shirt"/></svg>Clothes</button><button class="on" aria-pressed="true"><svg viewBox="0 0 100 104" style="--c:#FFF6E3;--k:#FFF6E3;--p:#F48FA8" aria-hidden="true"><use href="#cake"/></svg>Cakes</button><button><svg viewBox="0 0 100 104" style="--c:#A35A2C;--k:#3A2118" aria-hidden="true"><use href="#shoe"/></svg>Shoes</button><button><svg viewBox="0 0 100 104" style="--c:#2F7F86;--k:#8A5230" aria-hidden="true"><use href="#chair"/></svg>Furniture</button><button class="wide">Something else</button></div>
+  <span class="label">How long does an order usually take?</span><div class="days"><button>2 days</button><button aria-pressed="true" class="on">3 days</button><button>5 days</button><button>Other</button></div></div>
+  <div class="foot"><button class="primary">Continue</button></div></section></figure>
+
+<figure><figcaption>Today, for a tailor</figcaption><section class="screen" id="today">
+  <div class="band"><div class="top"><img src="../logo/chalk-horizontal-on-plum.svg" alt="Chalk"><button class="avatar" aria-label="Account">K</button></div><h2>2 due today</h2><p>1 is late. Start with that one.</p><div class="week" role="group" aria-label="Orders due in the next 7 days"><button class="now"><span>Today</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#FFD23F"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Wed</span><b>1</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Thu</span><b>4</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 3l-1.5 16" stroke="#FFD23F"/><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/><path d="M28.5 3l-1.5 16" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Fri</span><b>3</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M11 3l-1.5 16" stroke="#fff"/><path d="M18 3l-1.5 16" stroke="#fff"/><path d="M25 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Sat</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Sun</span><b>1</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Mon</span><b>0</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"></svg></button></div></div>
+  <div class="body"><h3 class="group late">Late</h3><article class="order"><span class="photo" style="background:#F3E3D3"><svg viewBox="0 0 100 104" style="--c:#fff;--k:#E8E4DD" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>White linen, long sleeve</strong><small>Kojo Mensah</small><small class="late">1 day late</small></div><button class="ready" aria-label="Mark White linen, long sleeve ready">Ready</button></article><h3 class="group">Today</h3><article class="order"><span class="photo" style="background:#F8D9E0"><svg viewBox="0 0 100 104" style="--c:#7B1E3A;--p:url(#ankara);--k:#7B1E3A" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>Ankara, short sleeve</strong><small>Ama Boateng</small><span class="pill">Rush</span></div><button class="ready" aria-label="Mark Ankara, short sleeve ready">Ready</button></article><article class="order"><span class="photo" style="background:#DCE7F7"><svg viewBox="0 0 100 104" style="--c:#fff;--p:url(#stripe);--k:#fff" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>Blue stripe, office fit</strong><small>Daniel Owusu</small></div><button class="ready" aria-label="Mark Blue stripe, office fit ready">Ready</button></article></div><nav class="tabs" aria-label="Main"><button class="on"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Today</button><button><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Orders</button><button><svg class="icon" aria-hidden="true"><use href="#i-set"/></svg>Settings</button><button class="add" aria-label="Add order"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add</button></nav></section></figure>
+
+<figure><figcaption>Today, for a baker</figcaption><section class="screen" id="today-cakes">
+  <div class="band"><div class="top"><img src="../logo/chalk-horizontal-on-plum.svg" alt="Chalk"><button class="avatar" aria-label="Account">A</button></div><h2>3 due today</h2><p>Nothing is late.</p><div class="week" role="group" aria-label="Orders due in the next 7 days"><button class="now"><span>Today</span><b>3</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M11 3l-1.5 16" stroke="#FFD23F"/><path d="M18 3l-1.5 16" stroke="#fff"/><path d="M25 3l-1.5 16" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Wed</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Thu</span><b>6</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 3l-1.5 16" stroke="#FFD23F"/><path d="M14.5 3l-1.5 16" stroke="#FFD23F"/><path d="M21.5 3l-1.5 16" stroke="#fff"/><path d="M28.5 3l-1.5 16" stroke="#fff"/><path d="M2 16L32 6" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Fri</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Sat</span><b>5</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 3l-1.5 16" stroke="#fff"/><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/><path d="M28.5 3l-1.5 16" stroke="#fff"/><path d="M2 16L32 6" stroke="#fff"/></svg></button><button><span>Sun</span><b>0</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"></svg></button><button><span>Mon</span><b>1</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 3l-1.5 16" stroke="#fff"/></svg></button></div></div>
+  <div class="body"><h3 class="group">Today</h3><article class="order"><span class="photo" style="background:#F8D9E0"><svg viewBox="0 0 100 104" style="--c:#7A4630;--k:#7A4630;--p:#FFF1DE" aria-hidden="true"><use href="#cake"/></svg></span><div><strong>Chocolate, 8 inch</strong><small>Yaw Darko</small><span class="pill">Rush</span></div><button class="ready" aria-label="Mark Chocolate, 8 inch ready">Ready</button></article><article class="order"><span class="photo" style="background:#DCE7F7"><svg viewBox="0 0 100 104" style="--c:#FFF6E3;--k:#FFF6E3;--p:#F48FA8" aria-hidden="true"><use href="#cake"/></svg></span><div><strong>Two-tier vanilla, birthday</strong><small>Esi Quaye</small></div><button class="ready" aria-label="Mark Two-tier vanilla, birthday ready">Ready</button></article><article class="order"><span class="photo" style="background:#F3E3D3"><svg viewBox="0 0 100 104" style="--c:#B5303F;--k:#B5303F;--p:#FFFFFF" aria-hidden="true"><use href="#cake"/></svg></span><div><strong>Red velvet, 10 inch</strong><small>Nana Addo</small></div><button class="ready" aria-label="Mark Red velvet, 10 inch ready">Ready</button></article></div><nav class="tabs" aria-label="Main"><button class="on"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Today</button><button><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Orders</button><button><svg class="icon" aria-hidden="true"><use href="#i-set"/></svg>Settings</button><button class="add" aria-label="Add order"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add</button></nav></section></figure>
+
+<figure><figcaption>Add order</figcaption><section class="screen" id="add"><div class="bar"><button aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h2>Add order</h2></div><div class="body">
+    <button class="addphoto"><span class="photo" style="background:#F8D9E0"><svg viewBox="0 0 100 104" style="--c:#7A4630;--k:#7A4630;--p:#FFF1DE" aria-hidden="true"><use href="#cake"/></svg></span><span><b>Change photo</b><small>A picture or a chat screenshot</small></span></button>
+    <label class="label" for="who">Customer</label><input class="input" id="who" value="Yaw Darko">
+    <span class="label">How fast?</span><div class="seg"><button aria-pressed="false">Standard</button><button class="rushon" aria-pressed="true">Rush</button></div>
+    <span class="label">Ready by</span><div class="days"><button class="on" aria-pressed="true">Today<small>3 due</small></button><button>Wed 30<small>2 due</small></button><button>Thu 31<small>6 due</small></button><button>Other<small>pick date</small></button></div>
+    <span class="label">Where did they order?</span><div class="chips"><button>Snapchat</button><button class="on" aria-pressed="true">WhatsApp</button><button>TikTok</button><button>Call</button><button>In person</button></div>
+    <button style="height:44px;margin-top:10px;font-weight:600;color:var(--brand-text)">Add details, price or phone</button></div>
+  <div class="foot"><button class="primary">Save order</button></div></section></figure>
+
+<figure><figcaption>Order</figcaption><section class="screen" id="order"><div class="bar"><button aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button></div><div class="body detail">
+    <div class="big"><svg viewBox="0 0 100 104" style="--c:#fff;--p:url(#stripe);--k:#fff" role="img" aria-label="Blue striped shirt"><use href="#shirt"/></svg></div><h2>Blue stripe, office fit</h2><p>Efua Asante, from Snapchat</p>
+    <div class="left">2 days left</div><div class="strip" aria-hidden="true"><span class="past"></span><span class="past"></span><span class="past"></span><span></span><span></span></div>
+    <div class="ends"><span>Ordered Sat 26 Dec</span><span>Due Thu 31 Dec</span></div>
+    <dl class="facts"><div><dt>Details</dt><dd>L, sleeve 25 in</dd></div><div><dt>Paid</dt><dd>GH₵ 200 of 350</dd></div></dl></div>
+  <div class="foot"><button class="primary">Mark ready</button><button class="second">Message Efua</button></div></section></figure>
+
+<figure><figcaption>Reminders on the lock screen</figcaption><section class="screen lock" id="lock"><div class="date">Tuesday 29 December</div><time>7:00</time>
+  <div class="note"><img src="../logo/icon-192.png" alt=""><div><strong>2 due today, 1 late <time>now</time></strong>Late: Kojo, white linen. Today: Ama (rush) and Daniel.</div></div>
+  <h3>And at 8 in the evening, if nothing was added</h3>
+  <div class="note"><img src="../logo/icon-192.png" alt=""><div><strong>Any orders today? <time>20:00</time></strong>Nothing was added today. Tap to add one while you remember.</div></div></section></figure>
+
+<figure><figcaption>Order link, what a customer sees</figcaption><section class="screen" id="link"><div class="band"><h2 style="margin-top:8px">Order from Adjoa’s Cakes</h2><p>Send your details. Adjoa’s Cakes will confirm.</p></div><div class="body">
+    <label class="label" for="n">Your name</label><input class="input" id="n" autocomplete="name"><label class="label" for="p">Phone number</label><input class="input" id="p" type="tel" autocomplete="tel">
+    <label class="label" for="s">What would you like?</label><input class="input" id="s"><label class="label" for="z">Size, flavour and message</label><input class="input" id="z">
+    <span class="label">When do you need it?</span><div class="seg"><button aria-pressed="true" style="background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 2px var(--brand-text)">About 3 days</button><button aria-pressed="false">Sooner</button></div></div>
+  <div class="foot"><button class="primary">Send order</button></div></section></figure>
+
+<figure><figcaption>Today, dark mode</figcaption><section class="screen dark" id="today-dark">
+  <div class="band"><div class="top"><img src="../logo/chalk-horizontal-on-plum.svg" alt="Chalk"><button class="avatar" aria-label="Account">K</button></div><h2>2 due today</h2><p>1 is late. Start with that one.</p><div class="week" role="group" aria-label="Orders due in the next 7 days"><button class="now"><span>Today</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#FFD23F"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Wed</span><b>1</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Thu</span><b>4</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 3l-1.5 16" stroke="#FFD23F"/><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/><path d="M28.5 3l-1.5 16" stroke="#fff"/></svg><em class="sr">includes rush</em></button><button><span>Fri</span><b>3</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M11 3l-1.5 16" stroke="#fff"/><path d="M18 3l-1.5 16" stroke="#fff"/><path d="M25 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Sat</span><b>2</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14.5 3l-1.5 16" stroke="#fff"/><path d="M21.5 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Sun</span><b>1</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 3l-1.5 16" stroke="#fff"/></svg></button><button><span>Mon</span><b>0</b><svg viewBox="0 0 34 22" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"></svg></button></div></div>
+  <div class="body"><h3 class="group late">Late</h3><article class="order"><span class="photo" style="background:#F3E3D3"><svg viewBox="0 0 100 104" style="--c:#fff;--k:#E8E4DD" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>White linen, long sleeve</strong><small>Kojo Mensah</small><small class="late">1 day late</small></div><button class="ready" aria-label="Mark White linen, long sleeve ready">Ready</button></article><h3 class="group">Today</h3><article class="order"><span class="photo" style="background:#F8D9E0"><svg viewBox="0 0 100 104" style="--c:#7B1E3A;--p:url(#ankara);--k:#7B1E3A" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>Ankara, short sleeve</strong><small>Ama Boateng</small><span class="pill">Rush</span></div><button class="ready" aria-label="Mark Ankara, short sleeve ready">Ready</button></article><article class="order"><span class="photo" style="background:#DCE7F7"><svg viewBox="0 0 100 104" style="--c:#fff;--p:url(#stripe);--k:#fff" aria-hidden="true"><use href="#shirt"/></svg></span><div><strong>Blue stripe, office fit</strong><small>Daniel Owusu</small></div><button class="ready" aria-label="Mark Blue stripe, office fit ready">Ready</button></article></div><nav class="tabs" aria-label="Main"><button class="on"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Today</button><button><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Orders</button><button><svg class="icon" aria-hidden="true"><use href="#i-set"/></svg>Settings</button><button class="add" aria-label="Add order"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add</button></nav></section></figure>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+/** 0 = Sunday … 6 = Saturday, the same numbering as JavaScript's Date.getDay(). */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** One row of the profiles table. */
+export interface ProfileModel {
+  owner_id: string;
+  business_name: string | null;
+  item_word: string;
+  details_label: string;
+  usual_days: number;
+  working_days: Weekday[];
+  morning_hour: number;
+  evening_hour: number;
+  evening_nudge: boolean;
+  timezone: string;
+  order_link_token: string | null;
+  created_at: string;
+  updated_at: string;
+}

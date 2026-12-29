@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark mode follows the phone's own setting. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/* Colour tokens from chalk/DESIGN.md. Named by job, never by colour. */
+:root {
+  --page: #ffffff;
+  --surface: #f6f2f5;
+  --ink: #1e141c;
+  --ink-soft: #5a4d57;
+  --ink-faint: #6c5f69;
+  --line: #e5dce2;
+  --brand-text: #5b2150;
+  --brand-soft: #f5e4f0;
+  --late: #bf3328;
+  --late-soft: #fbe4e1;
+
+  /* Main button: brand with white text in light mode. */
+  --action: #5b2150;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #171016;
+    --surface: #261c24;
+    --ink: #f4eff3;
+    --ink-soft: #c6b9c3;
+    --ink-faint: #a5979f;
+    --line: #3d3039;
+    --brand-text: #e9aedb;
+    --brand-soft: #43243c;
+    --late: #ff8070;
+    --late-soft: #3b1f1d;
+
+    --action: #e9aedb;
+    --action-ink: #1e141c;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-late: var(--late);
+  --color-late-soft: var(--late-soft);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+
+  /* Same in both modes. */
+  --color-brand: #5b2150;
+  --color-brand-deep: #3d1236;
+  --color-chalk: #ffb3c6; /* logo tick and drawings only, never text */
+  --color-rush: #ffd23f; /* rush orders only, always with #1E141C text */
+  --color-rush-ink: #1e141c;
+
+  /* shadcn/ui names, pointed at Chalk's tokens so its parts match. */
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--page);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--action-ink);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--ink-soft);
+  --color-accent: var(--brand-soft);
+  --color-accent-foreground: var(--brand-text);
+  --color-destructive: var(--late);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--brand-text);
+
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+
+  /* Radius: inputs 16px, cards 20px, large photo and sheets 28px. Buttons and chips use rounded-full. */
+  --radius-input: 16px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+}
+
+@layer base {
+  * {
+    @apply border-line;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+    font-size: 16px;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-text;
+  }
+}
+
+@layer components {
+  /* Type roles from DESIGN.md. */
+  .text-headline {
+    @apply font-display text-[34px] leading-tight font-bold tracking-[-0.02em];
+  }
+
+  .text-order-name {
+    @apply font-display text-[26px] leading-tight font-bold;
+  }
+
+  .text-section {
+    @apply font-display text-[20px] leading-snug font-semibold;
+  }
+}
