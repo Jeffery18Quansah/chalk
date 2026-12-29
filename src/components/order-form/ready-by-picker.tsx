@@ -29,9 +29,9 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
   const otherValue = otherOpen ? value : null;
 
   return (
-    <fieldset className="mt-[18px]" aria-describedby={error ? "ready-by-error" : undefined}>
-      <legend className="mb-2 block text-[15px] font-semibold">Ready by</legend>
-      <div className="grid grid-cols-4 gap-2">
+    <fieldset className="mt-6" aria-describedby={error ? "ready-by-error" : undefined}>
+      <legend className="mb-2.5 block text-[15px] font-semibold">Ready by</legend>
+      <div className="grid grid-cols-4 gap-2.5">
         {choices.map((date) => (
           <ChoiceButton
             key={date}
@@ -40,7 +40,7 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
               setOtherOpen(false);
               onChange(date);
             }}
-            className="min-h-12 rounded-input py-[9px] text-[15px]"
+            className="min-h-14 rounded-input py-2.5 text-[15px]"
           >
             {dayLabel(date, today)}
             <small className="block text-[13px] font-medium text-ink-soft tabular-nums [[aria-pressed=true]_&]:text-inherit">
@@ -48,7 +48,7 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
             </small>
           </ChoiceButton>
         ))}
-        <ChoiceButton selected={otherOpen} onClick={() => setOtherOpen(true)} className="min-h-12 rounded-input py-[9px] text-[15px]">
+        <ChoiceButton selected={otherOpen} onClick={() => setOtherOpen(true)} className="min-h-14 rounded-input py-2.5 text-[15px]">
           {otherValue ? dayLabel(otherValue, today) : "Other"}
           <small className="block text-[13px] font-medium text-ink-soft tabular-nums [[aria-pressed=true]_&]:text-inherit">
             {otherValue ? dueText(otherValue) : "pick date"}
@@ -57,8 +57,8 @@ export default function ReadyByPicker({ choices, today, value, onChange, counts,
       </div>
 
       {otherOpen && (
-        <div className="mt-3">
-          <label htmlFor="ready-by-date" className="mb-2 block text-[15px] font-semibold">
+        <div className="mt-5">
+          <label htmlFor="ready-by-date" className="mb-2.5 block text-[15px] font-semibold">
             Ready-by date
           </label>
           <input

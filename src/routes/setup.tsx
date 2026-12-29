@@ -82,15 +82,15 @@ function SetupPage() {
 
   return (
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="flex items-center gap-1.5 px-3 pt-[calc(env(safe-area-inset-top)+20px)] pb-2">
+      <header className="flex items-center gap-1.5 px-3 pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
         <Link to={paths.welcome} aria-label="Back" className="grid size-11 place-items-center rounded-full">
           <CaretLeftIcon size={24} aria-hidden="true" />
         </Link>
         <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">What do you make?</h1>
       </header>
 
-      <main className="flex-1 px-5">
-        <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="What do you make?">
+      <main className="flex-1 px-6">
+        <div className="grid grid-cols-2 gap-3" role="group" aria-label="What do you make?">
           {trades.map((item) => {
             const isSelected = item.id === tradeId;
 
@@ -112,9 +112,9 @@ function SetupPage() {
         </div>
 
         {trade && (
-          <fieldset data-days className="mt-[18px]">
-            <legend className="mb-2 text-[15px] font-semibold">How long does an order usually take?</legend>
-            <div className="grid grid-cols-4 gap-2">
+          <fieldset data-days className="mt-9">
+            <legend className="mb-3 text-[15px] font-semibold">How long does an order usually take?</legend>
+            <div className="grid grid-cols-4 gap-2.5">
               {trade.dayChoices.map((days) => (
                 <ChoiceButton
                   key={days}
@@ -135,8 +135,8 @@ function SetupPage() {
             </div>
 
             {daysChoice === "other" && (
-              <div className="mt-3">
-                <label htmlFor="other-days" className="mb-2 block text-[15px] font-semibold">
+              <div className="mt-5">
+                <label htmlFor="other-days" className="mb-2.5 block text-[15px] font-semibold">
                   Number of days
                 </label>
                 <input
@@ -161,12 +161,12 @@ function SetupPage() {
                 {daysError}
               </p>
             )}
-            <p className="mt-2 text-sm text-ink-soft">You can change this and your working days later in Settings.</p>
+            <p className="mt-3 text-sm text-ink-soft">You can change this and your working days later in Settings.</p>
           </fieldset>
         )}
       </main>
 
-      <div className="grid gap-2.5 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+      <div className="grid gap-3 px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
         {saveSetup.isError && (
           <div role="alert" className="rounded-card bg-late-soft p-4 text-late">
             <p className="font-semibold">Couldn't save. Check your connection and try again.</p>

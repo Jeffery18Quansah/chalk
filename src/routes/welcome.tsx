@@ -61,29 +61,29 @@ function WelcomePage() {
 
   return (
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="bg-brand px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[22px]">
+      <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-8">
         <div className="flex h-11 items-center">
           <img src={logoOnBrand} alt="Chalk" className="-ml-1 h-10 w-auto" />
         </div>
         {step === "intro" && (
-          <div className="mt-4">
+          <div className="mt-6">
             <WelcomeShelf />
           </div>
         )}
       </header>
 
-      <div key={step} data-panel className="flex flex-1 flex-col">
+      <main key={step} data-panel className="flex flex-1 flex-col">
         {step === "intro" && (
           <>
-            <div className="flex-1 px-5">
-              <h1 className="mt-[26px] mb-2.5 font-display text-[33px] leading-tight font-bold tracking-[-0.02em]">
+            <div className="flex-1 px-6">
+              <h1 className="mt-9 mb-3 font-display text-[33px] leading-tight font-bold tracking-[-0.02em]">
                 Never miss a delivery date
               </h1>
               <p className="text-[17px] leading-[1.45] text-ink-soft">
                 Add an order when it comes in. Chalk reminds you before it's due.
               </p>
             </div>
-            <div className="grid gap-2.5 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+            <div className="grid gap-3 px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
               <Button className="w-full text-[17px]" onClick={getStarted}>
                 Get started
               </Button>
@@ -96,7 +96,7 @@ function WelcomePage() {
         )}
 
         {step === "open_in_safari" && <OpenInSafariPanel onBack={() => setStep("intro")} />}
-      </div>
+      </main>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { supabaseConfigError } from "@/lib/supabase";
 import { Toaster } from "@/components/ui/sonner";
 import ConfigError from "@/components/config-error";
 import RouteError from "@/components/route-error";
+import NotFound from "@/components/not-found";
 
 gsap.registerPlugin(useGSAP);
 
@@ -18,6 +19,7 @@ interface RouterContext {
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
   errorComponent: RouteError,
+  notFoundComponent: NotFound,
 });
 
 function RootLayout() {
@@ -29,7 +31,9 @@ function RootLayout() {
   useGSAP(
     () => {
       // Each new screen's content rises in gently. Only <main> moves, so the bottom bar stays still
-      // (moving a parent of a fixed bar would make it jump).
+      // (moving a parent of a fixed bar would make it jump). A screen still loading may not have one yet.
+      if (!scope.current?.querySelector("main")) return;
+
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from("main", { opacity: 0, y: 8, duration: 0.22, ease: "power2.out", clearProps: "opacity,transform" });

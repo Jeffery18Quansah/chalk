@@ -83,10 +83,10 @@ function OrdersPage() {
   };
 
   return (
-    <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-6">
+    <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8">
       <h1 className="type-headline">Orders</h1>
 
-      <div className="relative mt-4">
+      <div className="relative mt-6">
         <MagnifyingGlassIcon size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />
         <input
           type="search"
@@ -99,7 +99,7 @@ function OrdersPage() {
         />
       </div>
 
-      <div role="group" aria-label="Show" className="mt-3 grid grid-cols-3 gap-2">
+      <div role="group" aria-label="Show" className="mt-4 grid grid-cols-3 gap-2.5">
         {filters.map((filter) => (
           <ChoiceButton
             key={filter.value}
@@ -112,7 +112,7 @@ function OrdersPage() {
         ))}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-7">
         {ordersQuery.isPending ? (
           <OrderCardSkeleton />
         ) : ordersQuery.isError && !ordersQuery.data ? (
@@ -141,7 +141,7 @@ function OrdersPage() {
           )
         ) : (
           <>
-            {ordersQuery.isError && <p className="mb-3 text-sm text-ink-soft">No connection. Showing your saved orders.</p>}
+            {ordersQuery.isError && <p className="mb-4 text-sm text-ink-soft">No connection. Showing your saved orders.</p>}
             {orders.map((order) => (
               <OrderCard
                 key={order.id}

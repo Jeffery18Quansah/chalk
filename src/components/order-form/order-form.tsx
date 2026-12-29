@@ -226,7 +226,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
 
   return (
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="flex items-center gap-1.5 px-3 pt-[calc(env(safe-area-inset-top)+20px)] pb-2">
+      <header className="flex items-center gap-1.5 px-3.5 pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
         {order ? (
           <Link to={paths.orders.detailRoute} params={{ orderId: order.id }} aria-label="Back" className="grid size-11 place-items-center rounded-full">
             <CaretLeftIcon size={24} aria-hidden="true" />
@@ -239,7 +239,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
         <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">{isEdit ? "Edit order" : "Add order"}</h1>
       </header>
 
-      <main className="flex-1 px-5 pb-4">
+      <main className="flex-1 px-6 pb-10">
         <PhotoPicker photoUrl={photoUrl} busy={photoBusy} error={photoError} onPick={pickPhoto} />
 
         <TextField
@@ -253,9 +253,9 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           enterKeyHint="done"
         />
 
-        <fieldset className="mt-[18px]">
-          <legend className="mb-2 block text-[15px] font-semibold">How fast?</legend>
-          <div className="grid grid-cols-2 gap-2">
+        <fieldset className="mt-6">
+          <legend className="mb-2.5 block text-[15px] font-semibold">How fast?</legend>
+          <div className="grid grid-cols-2 gap-2.5">
             <ChoiceButton
               selected={draft.speed === "standard"}
               onClick={() => changeSpeed("standard")}
@@ -305,7 +305,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
               onChange={(value) => update("details", value)}
               multiline
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <TextField
                 id="price"
                 label="Price (GH₵)"
@@ -337,13 +337,13 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
             <TextField id="notes" label="Notes" value={draft.notes} onChange={(value) => update("notes", value)} multiline />
           </div>
         ) : (
-          <button type="button" onClick={() => setShowMore(true)} className="mt-2.5 h-11 font-semibold text-brand-text">
+          <button type="button" onClick={() => setShowMore(true)} className="mt-5 h-11 font-semibold text-brand-text">
             Add details, price or phone
           </button>
         )}
       </main>
 
-      <div className="sticky bottom-0 grid gap-2.5 bg-page px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+      <div className="sticky bottom-0 grid gap-3 border-t border-line bg-page px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
         {save.isError && (
           <div role="alert" className="rounded-card bg-late-soft p-4 text-late">
             <p className="font-semibold">Couldn't save. Everything you typed is still here.</p>

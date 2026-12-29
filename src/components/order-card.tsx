@@ -47,19 +47,19 @@ export default function OrderCard({ order, photoUrl, itemWord, note, noteIsLate,
   };
 
   return (
-    <article ref={cardRef} className="mb-2.5 flex items-center gap-3 rounded-card bg-surface py-2.5 pr-3 pl-2.5 transition-transform duration-150 has-[a:active]:scale-[0.985]">
+    <article ref={cardRef} className="mb-3 flex items-center gap-3.5 rounded-card bg-surface p-3.5 transition-transform duration-150 has-[a:active]:scale-[0.985]">
       <Link
         to={paths.orders.detailRoute}
         params={{ orderId: order.id }}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-[13px]"
+        className="flex min-w-0 flex-1 items-center gap-4 rounded-[13px]"
       >
         <OrderPhoto url={photoUrl} customerName={order.customer_name} className="h-[68px] w-[60px] rounded-[13px] text-base" />
         <span className="min-w-0">
-          <strong className="block truncate text-base leading-tight font-semibold">{title}</strong>
-          <small className="mt-[3px] block truncate text-sm text-ink-soft">{order.customer_name}</small>
-          {note && <small className={cn("mt-[3px] block text-sm", noteIsLate ? "font-semibold text-late" : "text-ink-soft")}>{note}</small>}
+          <strong className="line-clamp-2 text-base leading-snug font-semibold break-words">{title}</strong>
+          <small className="mt-1 block truncate text-sm text-ink-soft">{order.customer_name}</small>
+          {note && <small className={cn("mt-1 block text-sm", noteIsLate ? "font-semibold text-late" : "text-ink-soft")}>{note}</small>}
           {order.speed === "rush" && (
-            <span className="mt-[5px] inline-block rounded-full bg-rush px-[9px] py-0.5 text-xs font-bold text-rush-ink">Rush</span>
+            <span className="mt-2 inline-block rounded-full bg-rush px-[9px] py-0.5 text-xs font-bold text-rush-ink">Rush</span>
           )}
         </span>
       </Link>
@@ -68,7 +68,7 @@ export default function OrderCard({ order, photoUrl, itemWord, note, noteIsLate,
           type="button"
           onClick={runAction}
           aria-label={`Mark ${title} for ${order.customer_name} ${action.label.toLowerCase()}`}
-          className="h-11 shrink-0 rounded-full border-2 border-line bg-page px-3.5 text-sm font-semibold transition-[transform,border-color,background-color] duration-150 active:scale-95 active:border-brand-text active:bg-brand-soft"
+          className="h-11 shrink-0 rounded-full border-2 border-line bg-page px-4 text-sm font-semibold transition-[transform,border-color,background-color] duration-150 active:scale-95 active:border-brand-text active:bg-brand-soft"
         >
           {action.label}
         </button>

@@ -75,9 +75,9 @@ export default function NotificationsSection() {
 
   return (
     <section>
-      <h2 className="type-section mt-7">Notifications</h2>
+      <h2 className="type-section mt-10">Notifications</h2>
 
-      <div className="mt-3 rounded-card bg-surface p-4">
+      <div className="mt-4 rounded-card bg-surface p-5">
         {status.isPending && <div aria-hidden="true" className="h-16 animate-pulse rounded-input bg-line" />}
 
         {status.data === "needs_install" && (
@@ -94,9 +94,9 @@ export default function NotificationsSection() {
         {status.data === "off" && (
           <div className="text-center">
             <BellIllustration className="w-28" />
-            <p className="mt-3 font-semibold">A morning list of what's due, and an evening nudge</p>
-            <p className="mt-1 text-sm text-ink-soft">So no order is forgotten or late.</p>
-            <Button className="mt-4 w-full" onClick={enable} disabled={turnOn.isPending}>
+            <p className="mt-5 font-semibold">A morning list of what's due, and an evening nudge</p>
+            <p className="mt-1.5 text-sm text-ink-soft">So no order is forgotten or late.</p>
+            <Button className="mt-6 w-full" onClick={enable} disabled={turnOn.isPending}>
               <BellRingingIcon size={20} aria-hidden="true" />
               {turnOn.isPending ? "Turning on…" : "Turn on notifications"}
             </Button>

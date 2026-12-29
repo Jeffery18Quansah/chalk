@@ -26,9 +26,9 @@ export default function OpenInSafariPanel({ onBack }: OpenInSafariPanelInterface
 
   return (
     <>
-      <div className="flex-1 px-5">
-        <h1 className="mt-[26px] font-display text-[30px] leading-tight font-bold tracking-[-0.02em]">Open in Safari</h1>
-        <p className="mt-2.5 text-[17px] leading-[1.45] text-ink-soft">
+      <div className="flex-1 px-6">
+        <h1 className="mt-8 font-display text-[30px] leading-tight font-bold tracking-[-0.02em]">Open in Safari</h1>
+        <p className="mt-3 text-[17px] leading-[1.45] text-ink-soft">
           This app's browser can't put Chalk on your Home Screen, so reminders wouldn't reach you.
         </p>
         <StepList
@@ -39,13 +39,13 @@ export default function OpenInSafariPanel({ onBack }: OpenInSafariPanelInterface
           ]}
         />
         {copyState === "failed" && (
-          <p className="mt-4 rounded-input bg-surface p-3.5 text-base break-all select-all" aria-live="polite">
+          <p className="mt-6 rounded-input bg-surface p-4 text-base break-all select-all" aria-live="polite">
             {link}
           </p>
         )}
       </div>
 
-      <div className="grid gap-2.5 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+      <div className="grid gap-3 px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
         <Button className="w-full text-[17px]" onClick={copyLink}>
           {copyState === "copied" ? "Link copied" : "Copy link"}
         </Button>

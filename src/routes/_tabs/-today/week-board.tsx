@@ -23,7 +23,8 @@ export default function WeekBoard({ days, selectedDate, onSelect }: WeekBoardInt
   // effect
   useGSAP(
     () => {
-      // Each stroke is drawn in, like chalk on a board.
+      // Each stroke is drawn in, like chalk on a board. A week with no orders has none to draw.
+      if (!scope.current?.querySelector("[data-stroke]")) return;
       gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from("[data-stroke]", { drawSVG: 0, duration: 0.25, stagger: 0.025, ease: "power1.out" });
       });
@@ -32,7 +33,7 @@ export default function WeekBoard({ days, selectedDate, onSelect }: WeekBoardInt
   );
 
   return (
-    <div ref={scope} role="group" aria-label="Orders due in the next 7 days" className="-mx-1.5 mt-5 grid grid-cols-7 rounded-[18px] bg-brand-deep p-1 text-white">
+    <div ref={scope} role="group" aria-label="Orders due in the next 7 days" className="-mx-2 mt-7 grid grid-cols-7 gap-1 rounded-[20px] bg-brand-deep p-1.5 text-white">
       {days.map((day, index) => (
         <button
           key={day.date}
@@ -41,7 +42,7 @@ export default function WeekBoard({ days, selectedDate, onSelect }: WeekBoardInt
           aria-label={`${day.label}: ${day.count} due${day.rush > 0 ? `, ${day.rush} rush` : ""}`}
           onClick={() => onSelect(day.date)}
           className={cn(
-            "grid min-h-[90px] content-start justify-items-center gap-0.5 rounded-[14px] py-[9px]",
+            "grid min-h-[108px] content-start justify-items-center gap-1.5 rounded-[15px] pt-3.5 pb-3",
             index === 0 && "bg-brand",
             selectedDate === day.date && "inset-ring-2 inset-ring-chalk",
           )}

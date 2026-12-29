@@ -15,7 +15,7 @@ export default function DaysStrip({ orderedOn, dueOn, today }: DaysStripInterfac
 
   return (
     <div>
-      <p className={cn("mt-5 mb-2.5 font-display text-[20px] font-bold", strip.late && "text-late")}>{daysLeftText(dueOn, today)}</p>
+      <p className={cn("mt-8 mb-3.5 font-display text-[20px] font-bold", strip.late && "text-late")}>{daysLeftText(dueOn, today)}</p>
       {strip.continuous ? (
         <div aria-hidden="true" className="h-3.5 overflow-hidden rounded-[5px] bg-line">
           <div className={cn("h-full", strip.late ? "bg-late" : "bg-brand-text")} style={{ width: `${(strip.filled / strip.blocks) * 100}%` }} />
@@ -27,7 +27,7 @@ export default function DaysStrip({ orderedOn, dueOn, today }: DaysStripInterfac
           ))}
         </div>
       )}
-      <div className="mt-2 flex justify-between text-sm text-ink-soft">
+      <div className="mt-2.5 flex justify-between text-sm text-ink-soft">
         <span>Ordered {longDate(orderedOn)}</span>
         <span>Due {longDate(dueOn)}</span>
       </div>

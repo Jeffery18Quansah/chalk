@@ -59,7 +59,7 @@ function SheetContent({ title, description, confirmLabel, onConfirm, onClose }: 
   return (
     <Dialog.Content
       ref={ref}
-      className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md rounded-t-sheet bg-page px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+26px)] shadow-[0_-8px_40px_rgb(0_0_0/0.18)]"
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md rounded-t-sheet bg-page px-6 pt-6 pb-[calc(env(safe-area-inset-bottom)+26px)] shadow-[0_-8px_40px_rgb(0_0_0/0.18)]"
     >
       <Dialog.Title className="type-section">{title}</Dialog.Title>
       <Dialog.Description className="mt-2 text-ink-soft">{description}</Dialog.Description>

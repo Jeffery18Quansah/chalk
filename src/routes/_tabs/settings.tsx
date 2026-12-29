@@ -120,11 +120,11 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
   };
 
   return (
-    <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-6">
+    <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8">
       <h1 className="type-headline">Settings</h1>
 
       <section>
-        <h2 className="type-section mt-7">What you make</h2>
+        <h2 className="type-section mt-10">What you make</h2>
         <TextField
           id="business-name"
           label="Business name"
@@ -140,7 +140,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           onChange={(value) => update("itemWord", value)}
           error={errors.itemWord}
         />
-        <p className="mt-1.5 text-sm text-ink-soft">Shown when an order has no description.</p>
+        <p className="mt-2 text-sm text-ink-soft">Shown when an order has no description.</p>
         <TextField
           id="details-label"
           label="Label for details"
@@ -151,7 +151,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
       </section>
 
       <section>
-        <h2 className="type-section mt-7">How long orders take</h2>
+        <h2 className="type-section mt-10">How long orders take</h2>
         <TextField
           id="usual-days"
           label="Usual days for a standard order"
@@ -164,9 +164,9 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           error={errors.usualDays}
         />
 
-        <fieldset className="mt-[18px]" aria-describedby="working-days-help">
-          <legend className="mb-2 block text-[15px] font-semibold">Working days</legend>
-          <div className="grid grid-cols-7 gap-1.5">
+        <fieldset className="mt-6" aria-describedby="working-days-help">
+          <legend className="mb-2.5 block text-[15px] font-semibold">Working days</legend>
+          <div className="grid grid-cols-7 gap-2">
             {weekdays.map((day) => (
               <ChoiceButton
                 key={day.value}
@@ -179,15 +179,15 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
               </ChoiceButton>
             ))}
           </div>
-          <p id="working-days-help" className={cn("mt-2 text-sm", errors.workingDays ? "font-semibold text-late" : "text-ink-soft")}>
+          <p id="working-days-help" className={cn("mt-2.5 text-sm", errors.workingDays ? "font-semibold text-late" : "text-ink-soft")}>
             {errors.workingDays ?? "Standard due dates skip the days you're closed."}
           </p>
         </fieldset>
       </section>
 
       <section>
-        <h2 className="type-section mt-7">Reminders</h2>
-        <div className="mt-[18px] grid grid-cols-2 gap-2">
+        <h2 className="type-section mt-10">Reminders</h2>
+        <div className="mt-6 grid grid-cols-2 gap-3">
           <HourSelect id="morning-hour" label="Morning summary" value={draft.morningHour} onChange={(hour) => update("morningHour", hour)} />
           <HourSelect id="evening-hour" label="Evening nudge" value={draft.eveningHour} onChange={(hour) => update("eveningHour", hour)} />
         </div>
@@ -200,7 +200,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
             haptic();
             update("eveningNudge", !draft.eveningNudge);
           }}
-          className="mt-3 flex min-h-[52px] w-full items-center justify-between gap-4 rounded-input bg-surface px-4 text-left"
+          className="mt-4 flex min-h-[60px] w-full items-center justify-between gap-4 rounded-input bg-surface px-4 py-3 text-left"
         >
           <span>Nudge me in the evening if nothing was added</span>
           <span aria-hidden="true" className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", draft.eveningNudge ? "bg-action" : "bg-line")}>
@@ -210,7 +210,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           </span>
         </button>
 
-        <p className="mt-3 text-sm text-ink-soft">
+        <p className="mt-3.5 text-sm text-ink-soft">
           Times are in {draft.timezone.replace(/_/g, " ")}.
         </p>
         {phoneTimezone && phoneTimezone !== draft.timezone && (
@@ -223,12 +223,12 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
       <NotificationsSection />
 
       <section>
-        <h2 className="type-section mt-7 mb-3">Your orders</h2>
+        <h2 className="type-section mt-10 mb-4">Your orders</h2>
         <ExportButton itemWord={profile.item_word} today={todayIn(profile.timezone)} />
       </section>
 
       {dirty && (
-        <div className="sticky bottom-[calc(74px+env(safe-area-inset-bottom))] -mx-5 mt-6 grid gap-2.5 bg-page px-5 pt-3 pb-3">
+        <div className="sticky bottom-(--bar-space) -mx-6 mt-8 grid gap-3 bg-page px-6 pt-4 pb-4">
           {updateProfile.isError && (
             <div role="alert" className="rounded-card bg-late-soft p-4 text-late">
               <p className="font-semibold">Couldn't save. Your changes are still here.</p>
@@ -254,7 +254,7 @@ interface HourSelectInterface {
 function HourSelect({ id, label, value, onChange }: HourSelectInterface) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-[15px] font-semibold">
+      <label htmlFor={id} className="mb-2.5 block text-[15px] font-semibold">
         {label}
       </label>
       <select

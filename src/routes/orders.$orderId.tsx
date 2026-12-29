@@ -44,7 +44,7 @@ function OrderDetailsPage() {
   };
 
   const header = (
-    <header className="flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+20px)] pb-2">
+    <header className="flex items-center justify-between px-3.5 pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
       <button type="button" onClick={goBack} aria-label="Back" className="grid size-11 place-items-center rounded-full">
         <CaretLeftIcon size={24} aria-hidden="true" />
       </button>
@@ -62,11 +62,11 @@ function OrderDetailsPage() {
     return (
       <div className="mx-auto max-w-md">
         {header}
-        <div aria-hidden="true" className="px-5">
+        <main aria-hidden="true" className="px-6">
           <div className="h-[230px] animate-pulse rounded-sheet bg-surface" />
-          <div className="mt-[18px] h-7 w-2/3 animate-pulse rounded-full bg-surface" />
+          <div className="mt-6 h-7 w-2/3 animate-pulse rounded-full bg-surface" />
           <div className="mt-3 h-4 w-1/2 animate-pulse rounded-full bg-surface" />
-        </div>
+        </main>
       </div>
     );
   }
@@ -75,17 +75,17 @@ function OrderDetailsPage() {
     return (
       <div className="mx-auto max-w-md">
         {header}
-        <main className="px-5">
+        <main className="px-6">
           {orderQuery.isError ? (
             <ErrorPanel title="Couldn't load this order." onRetry={() => void orderQuery.refetch()} />
           ) : (
             <>
-              <div className="mt-8 text-center">
+              <div className="mt-12 text-center">
                 <LostIllustration />
-                <h1 className="type-section mt-4">Order not found</h1>
-                <p className="mt-1.5 text-ink-soft">It may have been removed, or the link is wrong.</p>
+                <h1 className="type-section mt-6">Order not found</h1>
+                <p className="mt-2 text-ink-soft">It may have been removed, or the link is wrong.</p>
               </div>
-              <Link to={paths.today} className={buttonVariants({ variant: "secondary", className: "mt-6 w-full" })}>
+              <Link to={paths.today} className={buttonVariants({ variant: "secondary", className: "mt-8 w-full" })}>
                 Go to Today
               </Link>
             </>
@@ -113,7 +113,7 @@ function OrderDetailsPage() {
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       {header}
 
-      <main className="flex-1 px-5 pb-4">
+      <main className="flex-1 px-6 pb-10">
         <OrderPhoto
           url={order.photo_path ? photoUrls.data?.[order.photo_path] : undefined}
           customerName={order.customer_name}
@@ -121,33 +121,33 @@ function OrderDetailsPage() {
           className="h-[230px] w-full rounded-sheet text-[48px]"
         />
 
-        <h1 className="type-order-name mt-[18px] mb-1">{title}</h1>
+        <h1 className="type-order-name mt-7 mb-1.5">{title}</h1>
         <p className="text-ink-soft">
           {order.customer_name}
           {from}
         </p>
         {order.speed === "rush" && (
-          <span className="mt-2 inline-block rounded-full bg-rush px-[9px] py-0.5 text-xs font-bold text-rush-ink">Rush</span>
+          <span className="mt-3 inline-block rounded-full bg-rush px-[9px] py-0.5 text-xs font-bold text-rush-ink">Rush</span>
         )}
 
         {order.status === "to_do" && <DaysStrip orderedOn={order.ordered_on} dueOn={order.due_on} today={today} />}
         {order.status === "ready" && (
-          <p className="mt-5 font-display text-[20px] font-bold">
+          <p className="mt-8 font-display text-[20px] font-bold">
             Ready to hand over{order.ready_at ? ` since ${longDateOf(order.ready_at, profile.timezone)}` : ""}
           </p>
         )}
         {order.status === "delivered" && (
-          <p className="mt-5 font-display text-[20px] font-bold">
+          <p className="mt-8 font-display text-[20px] font-bold">
             Delivered{order.delivered_at ? ` ${longDateOf(order.delivered_at, profile.timezone)}` : ""}
           </p>
         )}
-        {order.status === "cancelled" && <p className="mt-5 font-display text-[20px] font-bold text-late">Cancelled</p>}
-        {order.status !== "to_do" && <p className="mt-1 text-sm text-ink-soft">Was due {longDate(order.due_on)}</p>}
+        {order.status === "cancelled" && <p className="mt-8 font-display text-[20px] font-bold text-late">Cancelled</p>}
+        {order.status !== "to_do" && <p className="mt-1.5 text-sm text-ink-soft">Was due {longDate(order.due_on)}</p>}
 
         {facts.length > 0 && (
-          <dl className="mt-[18px]">
+          <dl className="mt-8">
             {facts.map((fact) => (
-              <div key={fact.label} className="flex justify-between gap-4 border-t border-line py-3">
+              <div key={fact.label} className="flex justify-between gap-4 border-t border-line py-4">
                 <dt className="text-ink-soft">{fact.label}</dt>
                 <dd className="text-right font-semibold break-words whitespace-pre-line">{fact.value}</dd>
               </div>
@@ -156,17 +156,17 @@ function OrderDetailsPage() {
         )}
 
         {order.status === "to_do" || order.status === "ready" ? (
-          <button type="button" onClick={() => setConfirmCancel(true)} className="mt-4 h-11 font-semibold text-late">
+          <button type="button" onClick={() => setConfirmCancel(true)} className="mt-6 h-11 font-semibold text-late">
             Cancel order
           </button>
         ) : (
-          <button type="button" onClick={() => changeStatus(order, "to_do")} className="mt-4 h-11 font-semibold text-brand-text">
+          <button type="button" onClick={() => changeStatus(order, "to_do")} className="mt-6 h-11 font-semibold text-brand-text">
             Move back to To do
           </button>
         )}
       </main>
 
-      <div className="sticky bottom-0 grid gap-2.5 bg-page px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+      <div className="sticky bottom-0 grid gap-3 border-t border-line bg-page px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
         {order.status === "to_do" && (
           <Button className="w-full text-[17px]" onClick={() => changeStatus(order, "ready")}>
             Mark ready
@@ -178,7 +178,7 @@ function OrderDetailsPage() {
           </Button>
         )}
         {order.phone && (
-          <div className="flex gap-2.5">
+          <div className="flex gap-3">
             {whatsapp && (
               <a
                 href={`https://wa.me/${whatsapp}`}

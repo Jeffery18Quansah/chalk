@@ -21,7 +21,7 @@ export default function OrderGroup({ title, orders, today, itemWord, photoUrls, 
 
   return (
     <section>
-      {title && <h2 className={cn("type-section mt-[22px] mb-2.5", late && "text-late")}>{title}</h2>}
+      {title && <h2 className={cn("type-section mt-9 mb-4", late && "text-late")}>{title}</h2>}
       {orders.map((order) => (
         <OrderCard
           key={order.id}

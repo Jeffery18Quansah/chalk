@@ -27,7 +27,7 @@ export default function TextField({ id, label, value, onChange, error, multiline
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="mt-[18px] mb-2 block text-[15px] font-semibold">
+      <label htmlFor={id} className="mt-6 mb-2.5 block text-[15px] font-semibold">
         {label}
       </label>
       {multiline ? (
@@ -42,7 +42,7 @@ export default function TextField({ id, label, value, onChange, error, multiline
         <input {...props} {...shared} onChange={(event) => onChange(event.target.value)} className={cn(fieldClass, "h-[52px]")} />
       )}
       {error && (
-        <p id={errorId} className="mt-2 text-sm font-semibold text-late">
+        <p id={errorId} className="mt-2.5 text-sm font-semibold text-late">
           {error}
         </p>
       )}

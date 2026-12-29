@@ -20,16 +20,17 @@ export default function BottomBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page pb-[max(env(safe-area-inset-bottom),12px)]"
     >
-      <div className="mx-auto grid h-[74px] max-w-md grid-cols-[1fr_1fr_1fr_auto] items-start pt-2.5 pr-3.5 pl-1.5">
+      <div className="mx-auto grid h-[84px] max-w-md grid-cols-[1fr_1fr_1fr_auto] items-center gap-2 pr-5 pl-2">
         {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
-            activeOptions={{ exact: true }}
+            // Orders keeps its filter in the address (?show=…), so match the path only.
+            activeOptions={{ exact: true, includeSearch: false }}
             onClick={() => haptic()}
-            className="grid min-h-12 justify-items-center gap-[3px] text-xs font-semibold text-ink-faint transition-transform duration-150 active:scale-90 data-[status=active]:text-brand-text"
+            className="grid min-h-14 content-center justify-items-center gap-1.5 text-xs font-semibold text-ink-faint transition-transform duration-150 active:scale-90 data-[status=active]:text-brand-text"
           >
             {({ isActive }) => (
               <>
@@ -44,7 +45,7 @@ export default function BottomBar() {
           to={paths.orders.add}
           aria-label="Add order"
           onClick={() => haptic()}
-          className="flex h-[50px] items-center gap-1.5 rounded-full bg-action pr-5 pl-[15px] text-base font-semibold text-action-ink shadow-[0_6px_20px_rgb(91_33_80/0.28)] transition-transform duration-150 active:scale-95 active:bg-brand-deep active:text-white"
+          className="flex h-[52px] items-center gap-2 rounded-full bg-action pr-6 pl-[18px] text-base font-semibold text-action-ink shadow-[0_6px_20px_rgb(91_33_80/0.28)] transition-transform duration-150 active:scale-95 active:bg-brand-deep active:text-white"
         >
           <PlusIcon size={22} weight="bold" aria-hidden="true" />
           Add

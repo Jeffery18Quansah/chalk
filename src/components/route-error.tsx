@@ -15,7 +15,7 @@ export default function RouteError({ error }: ErrorComponentProps) {
   };
 
   return (
-    <main role="alert" className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+48px)]">
+    <main role="alert" className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(env(safe-area-inset-top)+48px)]">
       <h1 className="type-section">Couldn't open Chalk</h1>
       <p className="mt-2 text-ink-soft">Check your connection, then try again.</p>
       <p className="mt-3 text-sm break-words text-ink-faint">{error instanceof Error ? error.message : String(error)}</p>

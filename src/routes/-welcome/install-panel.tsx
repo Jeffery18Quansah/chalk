@@ -13,11 +13,11 @@ interface InstallPanelInterface {
 export default function InstallPanel({ onBack, onContinueInBrowser }: InstallPanelInterface) {
   return (
     <>
-      <div className="flex-1 px-5">
-        <h1 className="mt-[26px] font-display text-[30px] leading-tight font-bold tracking-[-0.02em]">
+      <div className="flex-1 px-6">
+        <h1 className="mt-8 font-display text-[30px] leading-tight font-bold tracking-[-0.02em]">
           Add Chalk to your Home Screen
         </h1>
-        <p className="mt-2.5 text-[17px] leading-[1.45] text-ink-soft">
+        <p className="mt-3 text-[17px] leading-[1.45] text-ink-soft">
           Reminders only reach you once Chalk is on your Home Screen. Do this before adding orders.
         </p>
         <StepList
@@ -35,7 +35,7 @@ export default function InstallPanel({ onBack, onContinueInBrowser }: InstallPan
         />
       </div>
 
-      <div className="grid gap-2.5 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+26px)]">
+      <div className="grid gap-3 px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+28px)]">
         <Button variant="secondary" className="w-full" onClick={onBack}>
           Back
         </Button>

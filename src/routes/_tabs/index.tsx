@@ -60,38 +60,38 @@ function TodayPage() {
 
   return (
     <>
-      <header className="relative overflow-hidden bg-brand px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[22px] text-white">
+      <header className="relative overflow-hidden bg-brand px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-8 text-white">
         <ChalkDust />
         <div className="relative mx-auto max-w-md">
           <div className="flex h-11 items-center">
             <img src={logoOnBrand} alt="Chalk" className="-ml-1 h-10 w-auto" />
           </div>
           {openOrders.isPending ? (
-            <div aria-hidden="true" className="mt-[18px] h-10 w-2/3 animate-pulse rounded-full bg-white/15" />
+            <div aria-hidden="true" className="mt-6 h-10 w-2/3 animate-pulse rounded-full bg-white/15" />
           ) : (
             <>
-              <h1 className="type-headline mt-[18px]">{top.title}</h1>
-              <p className="mt-1.5 text-base">{top.line}</p>
+              <h1 className="type-headline mt-6">{top.title}</h1>
+              <p className="mt-2 text-base text-white/85">{top.line}</p>
             </>
           )}
           <WeekBoard days={board} selectedDate={day} onSelect={selectDay} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-md px-5 pb-6">
+      <main className="mx-auto max-w-md px-6 pb-8">
         {openOrders.isError && openOrders.data && (
-          <p className="mt-4 rounded-input bg-surface px-4 py-3 text-sm text-ink-soft">No connection. Showing your saved orders.</p>
+          <p className="mt-6 rounded-input bg-surface px-4 py-3.5 text-sm text-ink-soft">No connection. Showing your saved orders.</p>
         )}
 
         {openOrders.isPending ? (
-          <div className="mt-[22px]">
+          <div className="mt-9">
             <OrderCardSkeleton />
           </div>
         ) : openOrders.isError && !openOrders.data ? (
           <ErrorPanel title="Couldn't load your orders." onRetry={() => void openOrders.refetch()} />
         ) : day ? (
           <>
-            <div className="mt-[22px] mb-2.5 flex items-center justify-between gap-3">
+            <div className="mt-9 mb-4 flex items-center justify-between gap-3">
               <h2 className="type-section">{day === today ? "Due today" : `Due ${longDate(day)}`}</h2>
               <button type="button" onClick={() => selectDay(day)} className="h-11 font-semibold text-brand-text">
                 Show all

@@ -22,7 +22,7 @@ function EditOrderPage() {
 
   if (!orderQuery.data) {
     return (
-      <main className="mx-auto max-w-md px-5 pt-[calc(env(safe-area-inset-top)+48px)]">
+      <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+48px)]">
         {orderQuery.isError ? (
           <ErrorPanel title="Couldn't load this order." onRetry={() => void orderQuery.refetch()} />
         ) : (

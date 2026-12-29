@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_tabs")({
 /** Today, Orders and Settings share this layout. The padding keeps the bar from covering an order. */
 function TabsLayout() {
   return (
-    <div className="min-h-dvh pb-[calc(74px+env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh pb-[calc(var(--bar-space)+16px)]">
       <Outlet />
       <BottomBar />
     </div>

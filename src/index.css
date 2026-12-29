@@ -6,6 +6,9 @@
 
 /* Colour tokens from chalk/DESIGN.md. Named by job, never by colour. */
 :root {
+  /* Height of the bottom bar, including the iPhone home-indicator area. */
+  --bar-space: calc(84px + max(env(safe-area-inset-bottom), 12px));
+
   --page: #ffffff;
   --surface: #f6f2f5;
   --ink: #1e141c;

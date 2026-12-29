@@ -11,7 +11,7 @@ interface PhotoPickerInterface {
 export default function PhotoPicker({ photoUrl, busy, error, onPick }: PhotoPickerInterface) {
   return (
     <div>
-      <label className="flex w-full cursor-pointer items-center gap-3.5 rounded-card bg-surface p-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-text">
+      <label className="flex w-full cursor-pointer items-center gap-4 rounded-card bg-surface p-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-text">
         <input
           type="file"
           accept="image/*"
@@ -32,7 +32,7 @@ export default function PhotoPicker({ photoUrl, busy, error, onPick }: PhotoPick
         </span>
         <span>
           <b className="block font-semibold">{busy ? "Preparing photo…" : photoUrl ? "Change photo" : "Add photo"}</b>
-          <small className="mt-0.5 block text-sm text-ink-soft">A picture or a chat screenshot</small>
+          <small className="mt-1 block text-sm text-ink-soft">A picture or a chat screenshot</small>
         </span>
       </label>
       {error && <p className="mt-2 text-sm font-semibold text-late">{error}</p>}
