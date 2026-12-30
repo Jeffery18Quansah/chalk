@@ -20,3 +20,7 @@ verify_jwt = false
 [functions.ready-text]
 # Checks the signed-in account itself, like push-test.
 verify_jwt = false
+
+[functions.push-reminders]
+# pg_cron calls this, not a signed-in user. It checks the x-run-token from push_runner itself.
+verify_jwt = false

@@ -20,6 +20,17 @@ function orderLinksInDev(): Plugin {
   };
 }
 
+// Link previews (WhatsApp, iMessage) need the image's full address. index.html and order.html say
+// %SITE_URL%; this fills it in from VITE_SITE_URL, or the production address Vercel gives every build.
+function siteUrlInHtml(): Plugin {
+  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const siteUrl = (process.env.VITE_SITE_URL || (vercelUrl ? `https://${vercelUrl}` : "")).replace(/\/$/, "");
+  return {
+    name: "site-url-in-html",
+    transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", siteUrl),
+  };
+}
+
 export default defineConfig({
   plugins: [
     // Must come before react(): it writes src/routeTree.gen.ts from the files in src/routes.
@@ -28,6 +39,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     orderLinksInDev(),
+    siteUrlInHtml(),
     // Makes the app installable and lets it open with no signal.
     VitePWA({
       strategies: "injectManifest",
