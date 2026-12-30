@@ -4,10 +4,21 @@
 /* Dark mode follows the phone's own setting. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
-/* Colour tokens from chalk/DESIGN.md. Named by job, never by colour. */
+/* Colour tokens from chalk/DESIGN.md. Named by job, never by colour.
+   Plum is the default; the other themes (picked in Settings, saved on the profile) swap the same names.
+   Every theme pairs a deep board colour with a chalk colour from across the colour wheel, as plum pairs with pink.
+   The chalk colour marks the drawings, the logo tick and toasts, and becomes the accent in dark mode. */
 :root {
   /* Height of the bottom bar, including the iPhone home-indicator area. */
-  --bar-space: calc(84px + max(env(safe-area-inset-bottom), 12px));
+  --bar-space: calc(64px + env(safe-area-inset-bottom));
+
+  --late: #bf3328;
+  --late-soft: #fbe4e1;
+
+  /* Headers, the week board and drawings. Same in light and dark mode. */
+  --brand: #5b2150;
+  --brand-deep: #3d1236;
+  --chalk: #ffb3c6; /* logo tick and drawings only, never text */
 
   --page: #ffffff;
   --surface: #f6f2f5;
@@ -17,16 +28,14 @@
   --line: #e5dce2;
   --brand-text: #5b2150;
   --brand-soft: #f5e4f0;
-  --late: #bf3328;
-  --late-soft: #fbe4e1;
-
-  /* Main button: brand with white text in light mode. */
   --action: #5b2150;
   --action-ink: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --late: #ff8070;
+    --late-soft: #3b1f1d;
     --page: #171016;
     --surface: #261c24;
     --ink: #f4eff3;
@@ -35,11 +44,168 @@
     --line: #3d3039;
     --brand-text: #e9aedb;
     --brand-soft: #43243c;
-    --late: #ff8070;
-    --late-soft: #3b1f1d;
-
     --action: #e9aedb;
     --action-ink: #1e141c;
+  }
+}
+
+/* Lagoon: teal and coral. */
+html[data-theme="lagoon"] {
+  --brand: #0c5361;
+  --brand-deep: #083d47;
+  --chalk: #ffa48f;
+  --page: #ffffff;
+  --surface: #f0f6f7;
+  --ink: #0c1c20;
+  --ink-soft: #455a5f;
+  --ink-faint: #556a6f;
+  --line: #d5e6e9;
+  --brand-text: #0c5361;
+  --brand-soft: #daeff2;
+  --action: #0c5361;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="lagoon"] {
+    --page: #0c1517;
+    --surface: #15242a;
+    --ink: #edf6f7;
+    --ink-soft: #b6cdd1;
+    --ink-faint: #94acb1;
+    --line: #253a40;
+    --brand-text: #ffad99;
+    --brand-soft: #46281f;
+    --action: #ffad99;
+    --action-ink: #1c0f0b;
+  }
+}
+
+/* Indigo: indigo and mint. */
+html[data-theme="indigo"] {
+  --brand: #33389a;
+  --brand-deep: #1f2366;
+  --chalk: #9ff0cf;
+  --page: #ffffff;
+  --surface: #f4f4fc;
+  --ink: #14152e;
+  --ink-soft: #4c4e6d;
+  --ink-faint: #5d5f7f;
+  --line: #dfe0f3;
+  --brand-text: #33389a;
+  --brand-soft: #e6e7fa;
+  --action: #33389a;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="indigo"] {
+    --page: #0f1022;
+    --surface: #1a1c36;
+    --ink: #eff0fc;
+    --ink-soft: #bfc1df;
+    --ink-faint: #9c9fc0;
+    --line: #2c2f52;
+    --brand-text: #9ff0cf;
+    --brand-soft: #163a33;
+    --action: #9ff0cf;
+    --action-ink: #0b1a16;
+  }
+}
+
+/* Jade: green and lilac. */
+html[data-theme="jade"] {
+  --brand: #0b5e45;
+  --brand-deep: #074430;
+  --chalk: #d4c2ff;
+  --page: #ffffff;
+  --surface: #f0f7f3;
+  --ink: #0b1f17;
+  --ink-soft: #43594f;
+  --ink-faint: #53695f;
+  --line: #d6eadf;
+  --brand-text: #0b5e45;
+  --brand-soft: #daf1e6;
+  --action: #0b5e45;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="jade"] {
+    --page: #0b1612;
+    --surface: #13261e;
+    --ink: #edf8f2;
+    --ink-soft: #b4d1c3;
+    --ink-faint: #92b1a2;
+    --line: #213f33;
+    --brand-text: #d4c2ff;
+    --brand-soft: #2e2850;
+    --action: #d4c2ff;
+    --action-ink: #120f22;
+  }
+}
+
+/* Rust: rust and sky. */
+html[data-theme="rust"] {
+  --brand: #9a3a13;
+  --brand-deep: #62230a;
+  --chalk: #a6d7ff;
+  --page: #ffffff;
+  --surface: #fbf4ef;
+  --ink: #22140d;
+  --ink-soft: #604c41;
+  --ink-faint: #715c50;
+  --line: #f0dfd4;
+  --brand-text: #9a3a13;
+  --brand-soft: #fbe6da;
+  --action: #9a3a13;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="rust"] {
+    --page: #1a110c;
+    --surface: #2a1c14;
+    --ink: #fbf1ea;
+    --ink-soft: #dbc3b4;
+    --ink-faint: #b79f90;
+    --line: #46301f;
+    --brand-text: #a6d7ff;
+    --brand-soft: #1d344d;
+    --action: #a6d7ff;
+    --action-ink: #0d1824;
+  }
+}
+
+/* Berry: raspberry and cream. */
+html[data-theme="berry"] {
+  --brand: #8a1c4a;
+  --brand-deep: #5a1030;
+  --chalk: #ffe1c2;
+  --page: #ffffff;
+  --surface: #fbf3f6;
+  --ink: #220d16;
+  --ink-soft: #614652;
+  --ink-faint: #725562;
+  --line: #f0dbe4;
+  --brand-text: #8a1c4a;
+  --brand-soft: #f9e2eb;
+  --action: #8a1c4a;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="berry"] {
+    --page: #1a0c12;
+    --surface: #2a141e;
+    --ink: #fbeef3;
+    --ink-soft: #dbbcca;
+    --ink-faint: #b897a6;
+    --line: #46252f;
+    --brand-text: #ffd9b3;
+    --brand-soft: #4a3020;
+    --action: #ffd9b3;
+    --action-ink: #1f120b;
   }
 }
 
@@ -57,10 +223,9 @@
   --color-action: var(--action);
   --color-action-ink: var(--action-ink);
 
-  /* Same in both modes. */
-  --color-brand: #5b2150;
-  --color-brand-deep: #3d1236;
-  --color-chalk: #ffb3c6; /* logo tick and drawings only, never text */
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-chalk: var(--chalk);
   --color-rush: #ffd23f; /* rush orders only, always with #1E141C text */
   --color-rush-ink: #1e141c;
 

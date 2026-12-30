@@ -10,6 +10,13 @@
     <link rel="icon" type="image/svg+xml" href="/chalk-app-icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Chalk</title>
+    <script>
+      // Open in the business's theme straight away, before the app loads (src/lib/theme.ts saves it).
+      try {
+        var theme = localStorage.getItem("chalk-theme");
+        if (theme && theme !== "plum") document.documentElement.dataset.theme = theme;
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

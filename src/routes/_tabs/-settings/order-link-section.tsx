@@ -2,8 +2,8 @@ import { CopySimpleIcon, LinkSimpleIcon, ShareNetworkIcon } from "@phosphor-icon
 import { useState } from "react";
 import { toast } from "sonner";
 
-import TextField from "@/components/order-form/text-field";
 import { makeLinkToken, orderLinkUrl } from "@/lib/order-link";
+import TextField from "@/components/order-form/text-field";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
 import { useUpdateProfile } from "@/hooks";

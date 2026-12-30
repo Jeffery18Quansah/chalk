@@ -22,8 +22,9 @@ cleanupOutdatedCaches();
 // Order links (/o/<token>) are the customer page, not the app, so the app must not answer them.
 registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html"), { denylist: [/^\/o\//, /^\/order\.html/] }));
 
-self.addEventListener("install", () => {
-  void self.skipWaiting();
+// A new version waits until the business taps "Update" (components/update-banner.tsx sends this).
+self.addEventListener("message", (event) => {
+  if ((event.data as { type?: string } | null)?.type === "SKIP_WAITING") void self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

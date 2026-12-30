@@ -29,6 +29,7 @@ interface LinkProfile {
   timezone: string;
   deposit_minor: number | null;
   rush_fee_minor: number | null;
+  theme: string;
 }
 
 function todayIn(timezone: string): string {
@@ -40,7 +41,7 @@ async function loadProfile(db: SupabaseClient, token: string): Promise<LinkProfi
   if (!/^[A-Za-z0-9]{16,64}$/.test(token)) return null;
   const { data } = await db
     .from("profiles")
-    .select("owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor")
+    .select("owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor, theme")
     .eq("order_link_token", token)
     .maybeSingle<LinkProfile>();
   return data;
@@ -143,6 +144,7 @@ Deno.serve(async (req) => {
       depositMinor: profile.deposit_minor,
       rushFeeMinor: profile.rush_fee_minor,
       paysOnline: Boolean(await payoutFor(db, profile)),
+      theme: profile.theme,
     });
   }
 

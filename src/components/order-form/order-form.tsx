@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { CaretLeftIcon } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { toast } from "sonner";
 import gsap from "gsap";
@@ -9,10 +9,10 @@ import { useCreateOrder, useDueCounts, usePhotoUrls, useUpdateOrder } from "@/ho
 import type { OrderModel, OrderSource, OrderSpeed } from "@/models/order";
 import { readyByChoices, todayIn, type DueCounts } from "@/lib/due-dates";
 import ChoiceButton from "@/components/choice-button";
+import { MAX_PHOTOS, shrinkPhoto } from "@/lib/photo";
 import { addOrderFormSchema } from "@/schemas/order";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
-import { MAX_PHOTOS, shrinkPhoto } from "@/lib/photo";
 import { minorToInputText } from "@/lib/money";
 import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
@@ -123,6 +123,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
 
   // routes or navigation
   const navigate = useNavigate();
+  const router = useRouter();
 
   // variables
   const save = isEdit ? updateOrder : createOrder;
@@ -168,6 +169,14 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
   );
 
   // functions
+  // Go back to the screen this form was opened from. Opening the previous screen again instead would add it to the
+  // history a second time, and its own Back button would then return here, round and round.
+  const leave = () => {
+    if (router.history.canGoBack()) return router.history.back();
+    if (order) void navigate({ to: paths.orders.detailRoute, params: { orderId: order.id }, replace: true });
+    else void navigate({ to: paths.today, replace: true });
+  };
+
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
 
   const changeSpeed = (speed: OrderSpeed) => {
@@ -233,7 +242,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
           onSuccess: () => {
             haptic("success");
             toast.success("Changes saved");
-            void navigate({ to: paths.orders.detailRoute, params: { orderId: order.id }, replace: true });
+            leave();
           },
         },
       );
@@ -247,7 +256,7 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
         onSuccess: () => {
           haptic("success");
           toast.success("Order saved");
-          void navigate({ to: paths.today, replace: true });
+          leave();
         },
       },
     );
@@ -256,15 +265,9 @@ export default function OrderForm({ profile, order }: OrderFormInterface) {
   return (
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="flex items-center gap-1.5 px-3.5 pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
-        {order ? (
-          <Link to={paths.orders.detailRoute} params={{ orderId: order.id }} aria-label="Back" className="grid size-11 place-items-center rounded-full">
-            <CaretLeftIcon size={24} aria-hidden="true" />
-          </Link>
-        ) : (
-          <Link to={paths.today} aria-label="Back" className="grid size-11 place-items-center rounded-full">
-            <CaretLeftIcon size={24} aria-hidden="true" />
-          </Link>
-        )}
+        <button type="button" onClick={leave} aria-label="Back" className="grid size-11 place-items-center rounded-full">
+          <CaretLeftIcon size={24} aria-hidden="true" />
+        </button>
         <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">{isEdit ? "Edit order" : "Add order"}</h1>
       </header>
 

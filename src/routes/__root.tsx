@@ -1,14 +1,17 @@
 import { createRootRouteWithContext, Outlet, useRouterState } from "@tanstack/react-router";
-import type { QueryClient } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
-import { useRef } from "react";
 import gsap from "gsap";
 
+import UpdateBanner from "@/components/update-banner";
 import { supabaseConfigError } from "@/lib/supabase";
-import { Toaster } from "@/components/ui/sonner";
 import ConfigError from "@/components/config-error";
 import RouteError from "@/components/route-error";
+import { Toaster } from "@/components/ui/sonner";
+import { profileQueryOptions } from "@/hooks";
 import NotFound from "@/components/not-found";
+import { applyTheme } from "@/lib/theme";
 
 gsap.registerPlugin(useGSAP);
 
@@ -49,8 +52,26 @@ function RootLayout() {
 
   return (
     <div ref={scope}>
+      <ThemeSync />
+      <UpdateBanner />
       <Outlet />
       <Toaster />
     </div>
   );
+}
+
+/** Keeps the page in the business's saved theme, also when it changes on another phone. */
+function ThemeSync() {
+  // hooks
+  const { data: profile } = useQuery(profileQueryOptions);
+
+  // variables
+  const theme = profile?.theme;
+
+  // effect
+  useEffect(() => {
+    if (theme) applyTheme(theme);
+  }, [theme]);
+
+  return null;
 }

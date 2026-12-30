@@ -33,8 +33,8 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      registerType: "autoUpdate",
-      injectRegister: "auto",
+      registerType: "prompt", // ask before switching version, see components/update-banner.tsx
+      injectRegister: false,
       manifest: {
         id: "/",
         name: "Chalk",

@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useGSAP } from "@gsap/react";
 import { useRef, useState } from "react";
+import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
-import logoOnBrand from "@/assets/chalk-horizontal-on-plum.svg";
 import { WelcomeShelf } from "@/components/trade-drawing";
+import ChalkLogo from "@/components/chalk-logo";
 import { readInstallState } from "@/lib/device";
 import { Button } from "@/components/ui/button";
 import { skipIfSetUp } from "@/lib/guards";
@@ -63,7 +63,7 @@ function WelcomePage() {
     <div ref={scope} className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-8">
         <div className="flex h-11 items-center">
-          <img src={logoOnBrand} alt="Chalk" className="-ml-1 h-10 w-auto" />
+          <ChalkLogo className="-ml-1 h-10" />
         </div>
         {step === "intro" && (
           <div className="mt-6">

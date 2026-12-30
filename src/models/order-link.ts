@@ -13,6 +13,8 @@ export interface OrderLinkInfoModel {
   rushFeeMinor: number | null;
   /** The deposit is paid online with Paystack before the order goes through. */
   paysOnline: boolean;
+  /** The business's colour theme (see src/lib/theme.ts). */
+  theme: string;
 }
 
 /** What the customer sends. `website` is a hidden trap field that people leave empty. */

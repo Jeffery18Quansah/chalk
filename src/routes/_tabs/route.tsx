@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { requireProfile } from "@/lib/guards";
 import BottomBar from "@/components/bottom-bar";
+import { requireProfile } from "@/lib/guards";
 
 export const Route = createFileRoute("/_tabs")({
   beforeLoad: ({ context }) => requireProfile(context.queryClient),

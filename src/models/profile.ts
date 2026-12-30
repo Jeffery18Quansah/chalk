@@ -1,3 +1,5 @@
+import type { ThemeId } from "@/lib/theme";
+
 /** 0 = Sunday … 6 = Saturday, the same numbering as JavaScript's Date.getDay(). */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -19,6 +21,7 @@ export interface ProfileModel {
   /** Shown on the order link. Null means not shown. */
   deposit_minor: number | null;
   rush_fee_minor: number | null;
+  theme: ThemeId;
   created_at: string;
   updated_at: string;
 }

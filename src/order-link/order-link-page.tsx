@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
-import { checkOrderRequest, addDays } from "../../supabase/functions/_shared/order-link-rules";
-import { DeliveredIllustration, LostIllustration, OfflineIllustration } from "@/components/illustrations";
-import type { FieldErrors, OrderLinkInfoModel } from "@/models/order-link";
 import { checkPaymentService, getOrderLinkService, LinkOffError, sendOrderRequestService } from "@/services/order-link";
+import { DeliveredIllustration, LostIllustration, OfflineIllustration } from "@/components/illustrations";
+import { checkOrderRequest, addDays } from "../../supabase/functions/_shared/order-link-rules";
+import type { FieldErrors, OrderLinkInfoModel } from "@/models/order-link";
 import TextField from "@/components/order-form/text-field";
 import ChoiceButton from "@/components/choice-button";
 import { formatMoney, longDate } from "@/lib/format";
 import ErrorPanel from "@/components/error-panel";
 import { Button } from "@/components/ui/button";
+import { applyTheme } from "@/lib/theme";
 import { haptic } from "@/lib/haptics";
 
 type Page =
@@ -82,6 +83,7 @@ export default function OrderLinkPage() {
     setPage({ state: "loading" });
     getOrderLinkService(token)
       .then((info) => {
+        applyTheme(info.theme, { remember: false });
         // Paystack sends the customer back with ?reference=… after paying (or giving up).
         const reference = new URLSearchParams(window.location.search).get("reference");
         if (reference) checkPayment(info, reference);

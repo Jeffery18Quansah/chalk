@@ -2,15 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PlusIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 
-import { byUrgency, groupForToday, headline, weekBoard } from "@/lib/order-rules";
-import { useOpenOrders, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
-import logoOnBrand from "@/assets/chalk-horizontal-on-plum.svg";
-import OrderCardSkeleton from "@/components/order-card-skeleton";
-import { buttonVariants } from "@/components/ui/button";
 import { AllClearIllustration, NoOrdersIllustration } from "@/components/illustrations";
+import { useOpenOrders, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
+import { byUrgency, groupForToday, headline, weekBoard } from "@/lib/order-rules";
+import OrderCardSkeleton from "@/components/order-card-skeleton";
+import AddOrderButton from "@/components/add-order-button";
+import { buttonVariants } from "@/components/ui/button";
 import EmptyState from "@/components/empty-state";
-import ChalkDust from "@/components/chalk-dust";
 import ErrorPanel from "@/components/error-panel";
+import ChalkLogo from "@/components/chalk-logo";
+import ChalkDust from "@/components/chalk-dust";
 import { todayIn } from "@/lib/due-dates";
 import { longDate } from "@/lib/format";
 import { paths } from "@/paths";
@@ -64,8 +65,9 @@ function TodayPage() {
       <header className="relative overflow-hidden bg-brand px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-8 text-white">
         <ChalkDust />
         <div className="relative mx-auto max-w-md">
-          <div className="flex h-11 items-center">
-            <img src={logoOnBrand} alt="Chalk" className="-ml-1 h-10 w-auto" />
+          <div className="flex h-11 items-center justify-between">
+            <ChalkLogo className="-ml-1 h-10" />
+            <AddOrderButton onBrand />
           </div>
           {openOrders.isPending ? (
             <div aria-hidden="true" className="mt-6 h-10 w-2/3 animate-pulse rounded-full bg-white/15" />

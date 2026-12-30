@@ -1,18 +1,19 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CaretDownIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
+import { DeliveredIllustration, HandOverIllustration, NoMatchIllustration, NoOrdersIllustration } from "@/components/illustrations";
 import { useOrders, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
 import OrderCardSkeleton from "@/components/order-card-skeleton";
-import { dueNote, isLate } from "@/lib/order-rules";
-import ChoiceButton from "@/components/choice-button";
+import AddOrderButton from "@/components/add-order-button";
 import { buttonVariants } from "@/components/ui/button";
-import { DeliveredIllustration, HandOverIllustration, NoMatchIllustration, NoOrdersIllustration } from "@/components/illustrations";
+import ChoiceButton from "@/components/choice-button";
+import { dueNote, isLate } from "@/lib/order-rules";
 import EmptyState from "@/components/empty-state";
 import ErrorPanel from "@/components/error-panel";
-import OrderCard from "@/components/order-card";
 import type { OrderModel } from "@/models/order";
+import OrderCard from "@/components/order-card";
 import { longDateOf } from "@/lib/format";
 import { todayIn } from "@/lib/due-dates";
 import { haptic } from "@/lib/haptics";
@@ -93,7 +94,10 @@ function OrdersPage() {
 
   return (
     <main className="mx-auto max-w-md px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8">
-      <h1 className="type-headline">Orders</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="type-headline">Orders</h1>
+        <AddOrderButton />
+      </div>
 
       <div className="relative mt-6">
         <MagnifyingGlassIcon size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-faint" />

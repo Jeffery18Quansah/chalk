@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import type { ProfileModel, Weekday } from "@/models/profile";
 import TextField from "@/components/order-form/text-field";
 import { settingsFormSchema } from "@/schemas/settings";
-import ChoiceButton from "@/components/choice-button";
-import type { ProfileModel, Weekday } from "@/models/profile";
 import { useProfile, useUpdateProfile } from "@/hooks";
+import { applyTheme, type ThemeId } from "@/lib/theme";
+import ChoiceButton from "@/components/choice-button";
 import { Button } from "@/components/ui/button";
 import { minorToInputText } from "@/lib/money";
 import { todayIn } from "@/lib/due-dates";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 import NotificationsSection from "./-settings/notifications-section";
 import OrderLinkSection from "./-settings/order-link-section";
 import ExportButton from "./-settings/export-button";
+import ThemeSection from "./-settings/theme-section";
 
 export const Route = createFileRoute("/_tabs/settings")({
   component: SettingsPage,
@@ -44,6 +46,7 @@ interface Draft {
   eveningHour: number;
   eveningNudge: boolean;
   timezone: string;
+  theme: ThemeId;
 }
 
 const weekdays: { value: Weekday; short: string; long: string }[] = [
@@ -72,6 +75,7 @@ function draftFrom(profile: ProfileModel): Draft {
     eveningHour: profile.evening_hour,
     eveningNudge: profile.evening_nudge,
     timezone: profile.timezone,
+    theme: profile.theme ?? "plum",
   };
 }
 
@@ -91,6 +95,13 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
   if (showErrors && !parsed.success) {
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
   }
+
+  // effect
+  useEffect(() => {
+    // Show the picked colour straight away; leaving without saving goes back to the saved one.
+    applyTheme(draft.theme);
+    return () => applyTheme(profile.theme);
+  }, [draft.theme, profile.theme]);
 
   // functions
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
@@ -119,6 +130,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         evening_hour: form.eveningHour,
         evening_nudge: form.eveningNudge,
         timezone: form.timezone,
+        theme: draft.theme,
       },
       {
         onError: () => haptic("warning"),
@@ -254,6 +266,8 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         onRushFeeChange={(value) => update("rushFee", value)}
         errors={errors}
       />
+
+      <ThemeSection value={draft.theme} onChange={(theme) => update("theme", theme)} />
 
       <NotificationsSection />
 
