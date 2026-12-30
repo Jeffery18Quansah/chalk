@@ -36,14 +36,20 @@ function todayIn(timezone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-async function loadProfile(db: SupabaseClient, token: string): Promise<LinkProfile | null> {
+/** The business for a link token, null when no business has it, or "error" when the database couldn't be read. */
+async function loadProfile(db: SupabaseClient, token: string): Promise<LinkProfile | null | "error"> {
   // Tokens are made by the app: 22 letters and digits. Anything else can't match, so skip the lookup.
   if (!/^[A-Za-z0-9]{16,64}$/.test(token)) return null;
-  const { data } = await db
+  const { data, error } = await db
     .from("profiles")
     .select("owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor, theme")
     .eq("order_link_token", token)
     .maybeSingle<LinkProfile>();
+  if (error) {
+    // Not "link is off": a server problem must not look like the business turned their link off.
+    console.error("Could not read the profile for an order link", error.message);
+    return "error";
+  }
   return data;
 }
 
@@ -118,6 +124,7 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     const params = new URL(req.url).searchParams;
     const profile = await loadProfile(db, params.get("token") ?? "");
+    if (profile === "error") return reply(503, { error: "try_again" });
     if (!profile) return reply(404, { error: "link_off" });
 
     // ---- Back from Paystack: did the deposit go through? ----
@@ -156,6 +163,7 @@ Deno.serve(async (req) => {
 
   const token = typeof body.token === "string" ? body.token : "";
   const profile = await loadProfile(db, token);
+  if (profile === "error") return reply(503, { error: "try_again" });
   if (!profile) return reply(404, { error: "link_off" });
 
   // A hidden field people never see. Bots fill it in; pretend it worked and keep nothing.
