@@ -22,6 +22,8 @@ export interface ProfileModel {
   deposit_minor: number | null;
   rush_fee_minor: number | null;
   theme: ThemeId;
+  /** Text customers when their order is marked ready. */
+  ready_text: boolean;
   created_at: string;
   updated_at: string;
 }

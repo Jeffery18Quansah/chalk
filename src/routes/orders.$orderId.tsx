@@ -5,13 +5,15 @@ import { useState } from "react";
 import { useOrder, usePhotoUrls, useProfile, useStatusWithUndo } from "@/hooks";
 import { longDate, longDateOf, paidText, whatsappNumber } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
-import ConfirmSheet from "@/components/confirm-sheet";
 import { LostIllustration } from "@/components/illustrations";
+import ConfirmSheet from "@/components/confirm-sheet";
 import ErrorPanel from "@/components/error-panel";
 import OrderPhoto from "@/components/order-photo";
+import type { OrderModel } from "@/models/order";
 import { requireProfile } from "@/lib/guards";
 import { sourceLabel } from "@/lib/sources";
 import { todayIn } from "@/lib/due-dates";
+import { cn } from "@/lib/utils";
 import { paths } from "@/paths";
 
 import PhotoGallery from "./-order-details/photo-gallery";
@@ -21,6 +23,13 @@ export const Route = createFileRoute("/orders/$orderId")({
   beforeLoad: ({ context }) => requireProfile(context.queryClient),
   component: OrderDetailsPage,
 });
+
+/** What happened with the "your order is ready" text, by its status on the order. */
+const readyTextNote: Record<NonNullable<OrderModel["ready_text_status"]>, (name: string) => string> = {
+  sent: (name) => `${name} got a text that it's ready.`,
+  failed: (name) => `Couldn't text ${name}. Check the phone number, or call them.`,
+  no_phone: (name) => `${name} wasn't texted: there's no phone number on this order.`,
+};
 
 function OrderDetailsPage() {
   // state
@@ -148,6 +157,11 @@ function OrderDetailsPage() {
         )}
         {order.status === "cancelled" && <p className="mt-8 font-display text-[20px] font-bold text-late">Cancelled</p>}
         {order.status !== "to_do" && <p className="mt-1.5 text-sm text-ink-soft">Was due {longDate(order.due_on)}</p>}
+        {(order.status === "ready" || order.status === "delivered") && order.ready_text_status && (
+          <p className={cn("mt-1.5 text-sm", order.ready_text_status === "sent" ? "text-ink-soft" : "font-semibold text-late")}>
+            {readyTextNote[order.ready_text_status](firstName)}
+          </p>
+        )}
 
         {facts.length > 0 && (
           <dl className="mt-8">

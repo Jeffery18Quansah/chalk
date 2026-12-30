@@ -16,3 +16,7 @@ verify_jwt = false
 [functions.paystack-payout]
 # Checks the signed-in account itself, like push-test.
 verify_jwt = false
+
+[functions.ready-text]
+# Checks the signed-in account itself, like push-test.
+verify_jwt = false

@@ -32,6 +32,9 @@ export interface OrderModel {
   paid_minor: number | null;
   ready_at: string | null;
   delivered_at: string | null;
+  /** The "your order is ready" text to the customer (see supabase/functions/ready-text). */
+  ready_text_at: string | null;
+  ready_text_status: "sent" | "failed" | "no_phone" | null;
   created_at: string;
   updated_at: string;
 }

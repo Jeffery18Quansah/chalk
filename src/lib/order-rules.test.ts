@@ -25,6 +25,8 @@ function order(overrides: Partial<OrderModel>): OrderModel {
     paid_minor: null,
     ready_at: null,
     delivered_at: null,
+    ready_text_at: null,
+    ready_text_status: null,
     created_at: "2026-12-24T10:00:00Z",
     updated_at: "2026-12-24T10:00:00Z",
     ...overrides,

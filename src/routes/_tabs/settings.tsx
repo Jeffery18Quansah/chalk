@@ -47,6 +47,7 @@ interface Draft {
   eveningNudge: boolean;
   timezone: string;
   theme: ThemeId;
+  readyText: boolean;
 }
 
 const weekdays: { value: Weekday; short: string; long: string }[] = [
@@ -76,6 +77,7 @@ function draftFrom(profile: ProfileModel): Draft {
     eveningNudge: profile.evening_nudge,
     timezone: profile.timezone,
     theme: profile.theme ?? "plum",
+    readyText: profile.ready_text ?? true,
   };
 }
 
@@ -131,6 +133,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
         evening_nudge: form.eveningNudge,
         timezone: form.timezone,
         theme: draft.theme,
+        ready_text: draft.readyText,
       },
       {
         onError: () => haptic("warning"),
@@ -255,6 +258,28 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
             Use this phone's time zone ({phoneTimezone.replace(/_/g, " ")})
           </button>
         )}
+      </section>
+
+      <section>
+        <h2 className="type-section mt-10">Texts to customers</h2>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.readyText}
+          onClick={() => {
+            haptic();
+            update("readyText", !draft.readyText);
+          }}
+          className="mt-4 flex min-h-[60px] w-full items-center justify-between gap-4 rounded-input bg-surface px-4 py-3 text-left"
+        >
+          <span>Text customers when their order is ready</span>
+          <span aria-hidden="true" className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", draft.readyText ? "bg-action" : "bg-line")}>
+            <span
+              className={cn("absolute top-0.5 size-6 rounded-full bg-page shadow transition-transform", draft.readyText ? "translate-x-[22px]" : "translate-x-0.5")}
+            />
+          </span>
+        </button>
+        <p className="mt-3.5 text-sm text-ink-soft">One SMS when you tap Ready, to the phone number on the order. Undo within a few seconds and nothing is sent.</p>
       </section>
 
       <OrderLinkSection

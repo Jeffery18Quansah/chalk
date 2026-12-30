@@ -72,6 +72,17 @@ export async function setOrderStatusService(id: string, status: OrderStatus): Pr
   return data;
 }
 
+/**
+ * Asks the server to text the customer that their order is ready. The server waits out the Undo window and
+ * checks the order is still ready before sending, so this is called straight after marking ready.
+ * A text is a nice extra: if this fails, marking ready still worked, so failures are ignored.
+ */
+export async function sendReadyTextService(orderId: string): Promise<void> {
+  const supabase = requireSupabase();
+
+  await supabase.functions.invoke("ready-text", { body: { orderId } }).catch(() => undefined);
+}
+
 /** Everything still to do or ready: what Today needs. */
 export async function getOpenOrdersService(): Promise<OrderModel[]> {
   const supabase = requireSupabase();

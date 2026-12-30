@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { haptic } from "@/lib/haptics";
-
+import { sendReadyTextService, setOrderStatusService, statusChanges } from "@/services/orders";
 import type { OrderModel, OrderStatus } from "@/models/order";
-import { setOrderStatusService, statusChanges } from "@/services/orders";
+import { haptic } from "@/lib/haptics";
 
 interface SetStatusInput {
   id: string;
@@ -51,6 +50,7 @@ const doneMessages: Record<OrderStatus, string> = {
 
 /** Changes an order's status and shows a toast with Undo, which puts the old status back. */
 export const useStatusWithUndo = () => {
+  const queryClient = useQueryClient();
   const setStatus = useSetOrderStatus();
 
   return (order: Pick<OrderModel, "id" | "status">, status: OrderStatus) => {
@@ -60,6 +60,12 @@ export const useStatusWithUndo = () => {
       { id: order.id, status },
       {
         onSuccess: () => {
+          if (status === "ready") {
+            // The text goes out about 10 seconds later; look again after that so the order page can say it was sent.
+            void sendReadyTextService(order.id).then(() =>
+              setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["orders"] }), 14_000),
+            );
+          }
           toast.success(doneMessages[status], {
             duration: 6000,
             action: {
