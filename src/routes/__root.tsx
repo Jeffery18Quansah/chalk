@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import NotificationTaps from "@/components/notification-taps";
 import UpdateBanner from "@/components/update-banner";
 import { supabaseConfigError } from "@/lib/supabase";
 import ConfigError from "@/components/config-error";
@@ -54,6 +55,7 @@ function RootLayout() {
     <div ref={scope}>
       <ThemeSync />
       <UpdateBanner />
+      <NotificationTaps />
       <Outlet />
       <Toaster />
     </div>

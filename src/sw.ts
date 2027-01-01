@@ -50,21 +50,28 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// Tapping a notification opens the app at the right screen, reusing an open window if there is one.
+// Tapping a notification opens the app at the right screen. If the app is already open, it is
+// brought forward and told where to go (components/notification-taps.tsx), because iPhones
+// ignore a service worker's own request to change an open window's page.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data as { url?: string } | null)?.url || "/", self.location.origin).href;
+  const target = new URL((event.notification.data as { url?: string } | null)?.url || "/", self.location.origin);
+  const path = target.pathname + target.search;
 
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
-      if (open) {
-        const moved = await open.navigate(target).catch(() => null);
-        await (moved ?? open).focus();
+      // Skip a customer order page (/o/...) that happens to be open on the same phone.
+      const app = windows.find((client) => {
+        const { pathname } = new URL(client.url);
+        return !pathname.startsWith("/o/") && pathname !== "/order.html";
+      });
+      if (app) {
+        await app.focus().catch(() => undefined);
+        app.postMessage({ type: "OPEN_URL", url: path });
         return;
       }
-      await self.clients.openWindow(target);
+      await self.clients.openWindow(target.href);
     })(),
   );
 });

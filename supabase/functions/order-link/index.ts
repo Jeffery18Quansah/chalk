@@ -223,7 +223,8 @@ Deno.serve(async (req) => {
 
   await notifyOwner(db, profile.owner_id, {
     title: "New order from your link",
-    body: `${label}${request.speed === "rush" ? " (rush)" : ""}. Open Chalk to confirm it.`,
+    body: `${label}${request.speed === "rush" ? " (rush)" : ""}. Tap to accept it.`,
+    url: "/", // link requests wait on Today, where they are accepted
     tag: `request-${request.requestId}`,
   }).catch(() => undefined);
 

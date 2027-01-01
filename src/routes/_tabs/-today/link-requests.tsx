@@ -99,7 +99,7 @@ export default function LinkRequests({ itemWord }: LinkRequestsInterface) {
               )}
               {request.deposit_minor !== null && (
                 <div className="flex gap-1.5">
-                  <dt className="text-ink-soft">Deposit to ask for</dt>
+                  <dt className="text-ink-soft">Ask them to pay</dt>
                   <dd className="font-semibold">{formatMoney(request.deposit_minor)}</dd>
                 </div>
               )}

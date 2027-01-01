@@ -30,7 +30,7 @@ export default function PayoutAccount({ hasDeposit }: PayoutAccountInterface) {
     removeAccount.mutate(undefined, {
       onSuccess: () => {
         setConfirmRemove(false);
-        toast("Online deposits are off", { description: "Customers will send orders without paying first." });
+        toast("Online payments are off", { description: "Customers will send orders without paying first." });
       },
       onError: (error) => toast.error("Couldn't turn it off", { description: error.message }),
     });
@@ -61,9 +61,9 @@ export default function PayoutAccount({ hasDeposit }: PayoutAccountInterface) {
   if (!saved) {
     return (
       <div className="mt-6 rounded-card bg-surface p-5">
-        <p className="font-semibold">Take deposits online</p>
+        <p className="font-semibold">Take payments online</p>
         <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-          Customers pay the deposit by mobile money or card when they send the order. It goes straight to your account, and paid orders are added
+          Customers pay the amount to book by mobile money or card when they send the order. It goes straight to your account, and paid orders are added
           for you.
         </p>
         <Button className="mt-5 w-full" onClick={() => setEditing(true)}>
@@ -76,16 +76,16 @@ export default function PayoutAccount({ hasDeposit }: PayoutAccountInterface) {
 
   return (
     <div className="mt-6 rounded-card bg-surface p-5">
-      <p className="text-sm font-semibold text-ink-soft">Deposits are paid to</p>
+      <p className="text-sm font-semibold text-ink-soft">Payments go to</p>
       <p className="mt-1.5 font-semibold">{saved.account_name}</p>
       <p className="text-sm text-ink-soft">
         {saved.bank_name} · ending {saved.account_last4}
       </p>
-      {!hasDeposit && <p className="mt-3 text-sm font-semibold text-late">Set a deposit above, or customers won't be asked to pay.</p>}
+      {!hasDeposit && <p className="mt-3 text-sm font-semibold text-late">Set an amount in Pay to book above, or customers won't be asked to pay.</p>}
 
       {confirmRemove ? (
         <div role="alert" className="mt-4 rounded-input bg-late-soft p-4 text-late">
-          <p className="text-sm font-semibold">Stop taking deposits online? Customers will send orders without paying, and you'll accept each one.</p>
+          <p className="text-sm font-semibold">Stop taking payments online? Customers will send orders without paying, and you'll accept each one.</p>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <Button size="sm" className="bg-late text-page active:bg-late" onClick={remove} disabled={removeAccount.isPending}>
               Stop
@@ -101,7 +101,7 @@ export default function PayoutAccount({ hasDeposit }: PayoutAccountInterface) {
             Change
           </Button>
           <Button variant="ghost" size="sm" className="text-ink-soft" onClick={() => setConfirmRemove(true)}>
-            Stop online deposits
+            Stop online payments
           </Button>
         </div>
       )}
@@ -154,7 +154,7 @@ function PayoutForm({ onDone }: PayoutFormInterface) {
     saveAccount.mutate(input, {
       onSuccess: () => {
         haptic("success");
-        toast.success("Payout account saved", { description: "Customers can now pay deposits online." });
+        toast.success("Payout account saved", { description: "Customers can now pay online to book." });
         onDone();
       },
       onError: () => haptic("warning"),
@@ -163,7 +163,7 @@ function PayoutForm({ onDone }: PayoutFormInterface) {
 
   return (
     <div className="mt-6 rounded-card bg-surface p-5">
-      <p className="font-semibold">Where should deposits go?</p>
+      <p className="font-semibold">Where should payments go?</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <ChoiceButton selected={kind === "momo"} className="rounded-input bg-page" onClick={() => changeKind("momo")}>
@@ -237,7 +237,7 @@ function PayoutForm({ onDone }: PayoutFormInterface) {
           ) : (
             <p className="text-sm font-semibold">{found.bankName} didn't share the name for this number. Make sure the number is right.</p>
           )}
-          <p className="mt-1 text-sm text-ink-soft">Is this your account? Deposits will be paid here.</p>
+          <p className="mt-1 text-sm text-ink-soft">Is this your account? Customer payments will go here.</p>
           <Button className="mt-4 w-full" onClick={save} disabled={saveAccount.isPending}>
             {saveAccount.isPending ? "Saving…" : "Yes, save it"}
           </Button>

@@ -146,7 +146,7 @@ export default function OrderLinkSection({ profile, dirty, deposit, rushFee, onD
           <div className="grid grid-cols-2 gap-3">
             <TextField
               id="deposit"
-              label="Deposit (GH₵)"
+              label="Pay to book (GH₵)"
               inputMode="decimal"
               placeholder="None"
               value={deposit}

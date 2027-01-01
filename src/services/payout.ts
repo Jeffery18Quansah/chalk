@@ -18,7 +18,7 @@ async function callPayout<T>(body: Record<string, unknown>): Promise<T> {
   if (!error && data) return data;
 
   const response = error?.context as Response | undefined;
-  if (response?.status === 404) throw new Error("Online deposits aren't set up on the server yet. Deploy the paystack-payout function.");
+  if (response?.status === 404) throw new Error("Online payments aren't set up on the server yet. Deploy the paystack-payout function.");
   const code = await response
     ?.json()
     .then((json: { error?: string }) => json.error)

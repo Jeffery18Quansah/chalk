@@ -255,7 +255,7 @@ export default function OrderLinkPage() {
         <p className="mx-auto mt-2 max-w-72 leading-relaxed text-ink-soft">
           {pending
             ? "If you approved it on your phone, it can take a minute. Your order goes through as soon as it arrives."
-            : "Your order isn't confirmed yet, and no deposit was taken."}
+            : "Your order isn't booked yet, and no money was taken."}
         </p>
         {problem && (
           <p role="alert" className="mt-5 rounded-card bg-late-soft p-4 text-sm font-semibold text-late">
@@ -287,10 +287,10 @@ export default function OrderLinkPage() {
         <h1 className="type-section mt-6">{page.paid ? "Order confirmed" : "Order sent"}</h1>
         <p className="mx-auto mt-2 max-w-72 leading-relaxed text-ink-soft">
           {page.paid
-            ? `Your deposit is paid. ${business} has your order for ${longDate(page.neededBy)}.`
+            ? `Your payment went through. ${business} has your order for ${longDate(page.neededBy)}.`
             : `${business} will confirm it soon. You asked for it by ${longDate(page.neededBy)}.`}
         </p>
-        {deposit && !page.paid && <p className="mx-auto mt-3 max-w-72 text-sm text-ink-soft">They'll tell you how to pay the {deposit} deposit.</p>}
+        {deposit && !page.paid && <p className="mx-auto mt-3 max-w-72 text-sm text-ink-soft">They'll tell you how to pay the {deposit} that books it.</p>}
         <Button variant="secondary" className="mt-8 w-full" onClick={sendAnother}>
           Send another order
         </Button>
@@ -302,7 +302,7 @@ export default function OrderLinkPage() {
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8 text-white">
         <h1 className="type-headline">{info.businessName ? `Order from ${info.businessName}` : "Send your order"}</h1>
-        <p className="mt-2 text-white/85">{info.paysOnline && deposit ? "Send your details and pay the deposit to confirm." : `Send your details. ${business} will confirm.`}</p>
+        <p className="mt-2 text-white/85">{info.paysOnline && deposit ? `Send your details and pay ${deposit} to book your order.` : `Send your details. ${business} will confirm.`}</p>
       </header>
 
       <form
@@ -403,11 +403,11 @@ export default function OrderLinkPage() {
             <p className="mt-8 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
               {info.paysOnline ? (
                 <>
-                  You'll pay a <b className="text-ink">{deposit}</b> deposit by mobile money or card to confirm your order.
+                  You'll pay <b className="text-ink">{deposit}</b> now by mobile money or card to book your order. It counts towards the full price.
                 </>
               ) : (
                 <>
-                  A <b className="text-ink">{deposit}</b> deposit confirms your order. {business} will tell you how to pay it.
+                  Pay <b className="text-ink">{deposit}</b> to book your order. It counts towards the full price, and {business} will tell you how to pay.
                 </>
               )}
             </p>
@@ -427,7 +427,7 @@ export default function OrderLinkPage() {
             </p>
           )}
           <Button type="submit" className="w-full text-[17px]" disabled={sending || redirecting}>
-            {redirecting ? "Taking you to payment…" : sending ? "Sending…" : info.paysOnline && deposit ? `Pay ${deposit} deposit` : "Send order"}
+            {redirecting ? "Taking you to payment…" : sending ? "Sending…" : info.paysOnline && deposit ? `Pay ${deposit} and send` : "Send order"}
           </Button>
           <p className="text-center text-xs text-ink-faint">Orders are kept with Chalk</p>
         </div>

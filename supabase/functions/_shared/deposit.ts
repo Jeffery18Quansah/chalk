@@ -33,7 +33,7 @@ export async function completeDeposit(db: SupabaseClient, reference: string, amo
     if (request) {
       await notifyOwner(db, request.owner_id, {
         title: "New paid order",
-        body: `${request.customer_name} paid a ${cedis(amountMinor)} deposit${request.speed === "rush" ? " (rush)" : ""}. It's in your orders.`,
+        body: `${request.customer_name} paid ${cedis(amountMinor)} up front${request.speed === "rush" ? " (rush)" : ""}. Tap to see the order.`,
         tag: `request-${requestId}`,
         url: `/orders/${row.order_id}`,
       }).catch(() => undefined);
