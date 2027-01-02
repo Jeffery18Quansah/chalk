@@ -1,17 +1,18 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CaretLeftIcon, TrashIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useDeleteOrderLink, usePhotoUrls, useSaveOrderLink } from "@/hooks";
 import PhotoPicker from "@/components/order-form/photo-picker";
 import TextField from "@/components/order-form/text-field";
-import { orderLinkFormSchema } from "@/schemas/order-link";
+import { MAX_LINK_ITEMS, orderLinkFormSchema } from "@/schemas/order-link";
 import type { OrderLinkModel } from "@/models/order-link";
 import ConfirmSheet from "@/components/confirm-sheet";
 import { MAX_PHOTOS, shrinkPhoto } from "@/lib/photo";
 import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
+import { minorToInputText } from "@/lib/money";
 import { todayIn } from "@/lib/due-dates";
 import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
@@ -22,10 +23,17 @@ interface LinkFormInterface {
   link?: OrderLinkModel;
 }
 
+interface DraftItem {
+  id: string;
+  name: string;
+  price: string;
+}
+
 interface Draft {
   title: string;
   description: string;
   endsOn: string;
+  items: DraftItem[];
 }
 
 /** A photo on the form: one already saved (its storage path), or a new one waiting to upload. */
@@ -38,7 +46,12 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
   const today = todayIn(profile.timezone);
 
   // state
-  const [draft, setDraft] = useState<Draft>({ title: link?.title ?? "", description: link?.description ?? "", endsOn: link?.ends_on ?? "" });
+  const [draft, setDraft] = useState<Draft>({
+    title: link?.title ?? "",
+    description: link?.description ?? "",
+    endsOn: link?.ends_on ?? "",
+    items: (link?.items ?? []).map((item) => ({ id: item.id, name: item.name, price: minorToInputText(item.price_minor) })),
+  });
   const [photos, setPhotos] = useState<FormPhoto[]>(() => (link?.photo_paths ?? []).map((path) => ({ key: path, path })));
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -60,7 +73,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
   const parsed = orderLinkFormSchema(today, isMain).safeParse(draft);
   const errors: Record<string, string> = {};
   if (showErrors && !parsed.success) {
-    for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+    for (const issue of parsed.error.issues) errors[issue.path.join(".")] ??= issue.message; // e.g. "items.0.price"
   }
   const pickerPhotos = photos.map((photo) => ({ key: photo.key, url: "url" in photo ? photo.url : savedPhotoUrls.data?.[photo.path] }));
   const busy = saveLink.isPending || deleteLink.isPending;
@@ -85,6 +98,19 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
   };
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
+
+  const changeItem = (index: number, changes: Partial<DraftItem>) =>
+    setDraft((current) => ({ ...current, items: current.items.map((item, i) => (i === index ? { ...item, ...changes } : item)) }));
+
+  const addItem = () => {
+    haptic();
+    setDraft((current) => ({ ...current, items: [...current.items, { id: crypto.randomUUID(), name: "", price: "" }] }));
+  };
+
+  const removeItem = (index: number) => {
+    haptic();
+    setDraft((current) => ({ ...current, items: current.items.filter((_, i) => i !== index) }));
+  };
 
   const pickPhotos = (files: File[]) => {
     const room = MAX_PHOTOS - photos.length;
@@ -124,7 +150,12 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
     saveLink.mutate(
       {
         link,
-        changes: { title: form.title, description: form.description, ends_on: form.endsOn },
+        changes: {
+          title: form.title,
+          description: form.description,
+          ends_on: form.endsOn,
+          items: form.items.map((item) => ({ id: item.id, name: item.name, price_minor: item.price })),
+        },
         photos: photos.map((photo) => ("path" in photo ? photo.path : photo.blob)),
       },
       {
@@ -191,6 +222,61 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
           error={errors.description}
           multiline
         />
+
+        <section className="mt-8">
+          <h2 className="text-[15px] font-semibold">Items and prices (optional)</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+            Add what customers can order, with a price for each. They pick what they want and see the total.
+          </p>
+          {draft.items.length > 0 && (
+            <ul className="mt-3 grid gap-2.5">
+              {draft.items.map((item, index) => {
+                const nameError = errors[`items.${index}.name`];
+                const priceError = errors[`items.${index}.price`];
+                return (
+                  <li key={item.id}>
+                    <div className="grid grid-cols-[1fr_104px_44px] items-center gap-2">
+                      <input
+                        aria-label={`Item ${index + 1}`}
+                        placeholder="Item, e.g. Jollof"
+                        value={item.name}
+                        maxLength={40}
+                        autoCapitalize="sentences"
+                        onChange={(event) => changeItem(index, { name: event.target.value })}
+                        aria-invalid={Boolean(nameError)}
+                        className="h-[52px] w-full min-w-0 rounded-input bg-surface px-4 text-[17px] placeholder:text-ink-faint aria-[invalid=true]:inset-ring-2 aria-[invalid=true]:inset-ring-late"
+                      />
+                      <input
+                        aria-label={`Price of item ${index + 1} (GH₵)`}
+                        placeholder="GH₵"
+                        inputMode="decimal"
+                        value={item.price}
+                        onChange={(event) => changeItem(index, { price: event.target.value })}
+                        aria-invalid={Boolean(priceError)}
+                        className="h-[52px] w-full min-w-0 rounded-input bg-surface px-4 text-[17px] tabular-nums placeholder:text-ink-faint aria-[invalid=true]:inset-ring-2 aria-[invalid=true]:inset-ring-late"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeItem(index)}
+                        aria-label={`Remove item ${index + 1}`}
+                        className="grid size-11 place-items-center rounded-full text-ink-soft"
+                      >
+                        <XIcon size={18} weight="bold" aria-hidden="true" />
+                      </button>
+                    </div>
+                    {(nameError || priceError) && <p className="mt-1.5 text-sm font-semibold text-late">{nameError ?? priceError}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {draft.items.length < MAX_LINK_ITEMS && (
+            <button type="button" onClick={addItem} className="mt-2 flex h-11 items-center gap-1.5 font-semibold text-brand-text">
+              <PlusIcon size={18} weight="bold" aria-hidden="true" />
+              {draft.items.length === 0 ? "Add items" : "Add another item"}
+            </button>
+          )}
+        </section>
 
         {!isMain && (
           <>

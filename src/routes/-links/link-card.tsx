@@ -62,7 +62,11 @@ export default function LinkCard({ link, today, coverUrl, businessName, turning,
           </span>
           <span className="min-w-0">
             <b className="block truncate font-semibold">{name}</b>
-            {link.is_main && <small className="block text-sm text-ink-soft">For any order</small>}
+            {(link.is_main || link.items.length > 0) && (
+              <small className="block text-sm text-ink-soft">
+                {[link.is_main && "For any order", link.items.length > 0 && `${link.items.length} ${link.items.length === 1 ? "item" : "items"} with prices`].filter(Boolean).join(" · ")}
+              </small>
+            )}
             <small className={cn("mt-0.5 flex items-center gap-1.5 text-sm font-semibold", open ? "text-brand-text" : "text-ink-soft")}>
               <span aria-hidden="true" className={cn("size-2 rounded-full", open ? "bg-brand-text" : "bg-line")} />
               {statusText(link, today)}

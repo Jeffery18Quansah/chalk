@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { checkPaymentService, getOrderLinkService, LinkOffError, sendOrderRequestService } from "@/services/order-link";
 import { DeliveredIllustration, LostIllustration, OfflineIllustration } from "@/components/illustrations";
-import { checkOrderRequest, addDays } from "../../supabase/functions/_shared/order-link-rules";
+import { checkOrderRequest, addDays, itemsSummary, orderAmounts, priceOrder } from "../../supabase/functions/_shared/order-link-rules";
 import type { FieldErrors, OrderLinkInfoModel } from "@/models/order-link";
 import TextField from "@/components/order-form/text-field";
 import ChoiceButton from "@/components/choice-button";
 import { formatMoney, longDate } from "@/lib/format";
 import ErrorPanel from "@/components/error-panel";
+
+import ItemPicker from "./item-picker";
 import { Button } from "@/components/ui/button";
 import { applyTheme } from "@/lib/theme";
 import { haptic } from "@/lib/haptics";
@@ -29,9 +31,11 @@ interface Draft {
   speed: "standard" | "rush";
   neededBy: string;
   website: string;
+  /** How many of each of the link's items, by item id. */
+  quantities: Record<string, number>;
 }
 
-const emptyDraft: Draft = { customerName: "", phone: "", item: "", details: "", speed: "standard", neededBy: "", website: "" };
+const emptyDraft: Draft = { customerName: "", phone: "", item: "", details: "", speed: "standard", neededBy: "", website: "", quantities: {} };
 
 /** The token in /o/<token>. */
 function tokenFromAddress(): string {
@@ -124,7 +128,8 @@ export default function OrderLinkPage() {
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined }));
+    // Picking items answers the item list's message.
+    setErrors((current) => ({ ...current, [key === "quantities" ? "items" : key]: undefined }));
   };
 
   const showFirstError = () => {
@@ -139,22 +144,29 @@ export default function OrderLinkPage() {
     if (sending || redirecting) return;
     setProblem(null);
 
+    // On a link with items, the picks name the order. The server prices them again from the link itself.
+    const picks = Object.entries(draft.quantities).map(([id, quantity]) => ({ id, quantity }));
+    const priced = info.link.items.length > 0 ? priceOrder(info.link.items, picks) : null;
     const input = {
       token,
       requestId: requestId.current,
       customerName: draft.customerName,
       phone: draft.phone,
-      item: draft.item,
+      item: priced?.ok ? itemsSummary(priced.lines) : draft.item,
       details: draft.details,
       speed: draft.speed,
       neededBy: draft.speed === "rush" ? draft.neededBy : null,
       website: draft.website,
+      items: priced ? picks : undefined,
     };
 
     const checked = checkOrderRequest(input, { today: info.today, standardDate: info.standardDate });
-    if (!checked.ok) {
+    const found: FieldErrors = checked.ok ? {} : { ...checked.errors };
+    if (priced) delete found.item; // the item list replaces "What would you like?"
+    if (priced && !priced.ok) found.items = priced.error;
+    if (Object.keys(found).length > 0) {
       haptic("warning");
-      setErrors(checked.errors);
+      setErrors(found);
       showFirstError();
       return;
     }
@@ -250,7 +262,16 @@ export default function OrderLinkPage() {
   const { info } = page;
   const business = info.businessName ?? "The business";
   const rushFee = info.rushFeeMinor ? formatMoney(info.rushFeeMinor) : null;
-  const deposit = info.depositMinor ? formatMoney(info.depositMinor) : null;
+  const hasItems = info.link.items.length > 0;
+  const priced = hasItems ? priceOrder(info.link.items, Object.entries(draft.quantities).map(([id, quantity]) => ({ id, quantity }))) : null;
+  const amounts = orderAmounts({
+    itemsMinor: priced?.ok ? priced.itemsMinor : null,
+    speed: draft.speed,
+    rushFeeMinor: info.rushFeeMinor,
+    depositMinor: info.depositMinor,
+  });
+  const deposit = amounts.payNowMinor ? formatMoney(amounts.payNowMinor) : null;
+  const priceNote = amounts.totalMinor !== null && amounts.payNowMinor === amounts.totalMinor ? "That's the full price." : "It counts towards the full price.";
 
   if (page.state === "payment") {
     const pending = page.outcome === "pending";
@@ -350,14 +371,23 @@ export default function OrderLinkPage() {
             onChange={(value) => update("phone", value)}
             error={errors.phone}
           />
-          <TextField
-            id="item"
-            label="What would you like?"
-            autoCapitalize="sentences"
-            value={draft.item}
-            onChange={(value) => update("item", value)}
-            error={errors.item}
-          />
+          {hasItems ? (
+            <ItemPicker
+              items={info.link.items}
+              quantities={draft.quantities}
+              onChange={(quantities) => update("quantities", quantities)}
+              error={errors.items}
+            />
+          ) : (
+            <TextField
+              id="item"
+              label="What would you like?"
+              autoCapitalize="sentences"
+              value={draft.item}
+              onChange={(value) => update("item", value)}
+              error={errors.item}
+            />
+          )}
           <TextField
             id="details"
             label={info.detailsLabel}
@@ -415,15 +445,25 @@ export default function OrderLinkPage() {
             )}
           </fieldset>
 
+          {amounts.totalMinor !== null && (
+            <div className="mt-8 flex items-baseline justify-between gap-4 rounded-card bg-brand-soft px-4 py-3.5">
+              <span className="font-semibold">
+                Total
+                {draft.speed === "rush" && rushFee && <small className="block text-sm font-medium text-ink-soft">Includes {rushFee} rush fee</small>}
+              </span>
+              <b className="font-display text-2xl tabular-nums">{formatMoney(amounts.totalMinor)}</b>
+            </div>
+          )}
+
           {deposit && (
-            <p className="mt-8 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
+            <p className={`${amounts.totalMinor !== null ? "mt-3" : "mt-8"} rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft`}>
               {info.paysOnline ? (
                 <>
-                  You'll pay <b className="text-ink">{deposit}</b> now by mobile money or card to book your order. It counts towards the full price.
+                  You'll pay <b className="text-ink">{deposit}</b> now by mobile money or card to book your order. {priceNote}
                 </>
               ) : (
                 <>
-                  Pay <b className="text-ink">{deposit}</b> to book your order. It counts towards the full price, and {business} will tell you how to pay.
+                  Pay <b className="text-ink">{deposit}</b> to book your order. {priceNote} {business} will tell you how to pay.
                 </>
               )}
             </p>

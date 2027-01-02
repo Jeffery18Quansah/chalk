@@ -1,4 +1,4 @@
-import type { FieldErrors, OrderRequestFields } from "../../supabase/functions/_shared/order-link-rules";
+import type { FieldErrors, LinkItem, OrderRequestFields } from "../../supabase/functions/_shared/order-link-rules";
 
 /** What the order link shows a customer. Only public details: never orders or requests. */
 export interface OrderLinkInfoModel {
@@ -8,6 +8,8 @@ export interface OrderLinkInfoModel {
     description: string | null;
     /** Short-lived addresses for its photos. */
     photoUrls: string[];
+    /** Items with prices to pick from. Empty: the customer types what they would like. */
+    items: LinkItem[];
   };
   businessName: string | null;
   itemWord: string;
@@ -28,6 +30,8 @@ export interface OrderLinkInfoModel {
 export interface OrderRequestInput extends OrderRequestFields {
   token: string;
   website: string;
+  /** On a link with items: how many of each, by item id. */
+  items?: { id: string; quantity: number }[];
 }
 
 export type SendOrderResult =
@@ -41,7 +45,7 @@ export type SendOrderResult =
 /** After coming back from Paystack. */
 export type PaymentCheckResult = { result: "paid" | "pending" | "failed"; requestId: string; neededBy: string } | { result: "unknown" };
 
-export type { FieldErrors };
+export type { FieldErrors, LinkItem };
 
 /** One row of order_links (migration 0013): a link the business shares. */
 export interface OrderLinkModel {
@@ -57,9 +61,11 @@ export interface OrderLinkModel {
   is_on: boolean;
   /** The last day customers can use it. Null: no end. */
   ends_on: string | null;
+  /** Items with prices customers pick from (migration 0014). */
+  items: LinkItem[];
   created_at: string;
   updated_at: string;
 }
 
 /** What the business can change on a link. */
-export type OrderLinkChanges = Pick<OrderLinkModel, "title" | "description" | "ends_on" | "photo_paths">;
+export type OrderLinkChanges = Pick<OrderLinkModel, "title" | "description" | "ends_on" | "photo_paths" | "items">;

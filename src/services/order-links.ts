@@ -14,7 +14,8 @@ export async function getOrderLinksService(): Promise<OrderLinkModel[]> {
     .returns<OrderLinkModel[]>();
   if (error) throw error;
 
-  return data;
+  // Before migration 0014 runs, links have no items column yet.
+  return data.map((link) => ({ ...link, items: link.items ?? [] }));
 }
 
 /** A new link, on straight away, with its own random address. */

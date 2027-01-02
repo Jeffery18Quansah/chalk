@@ -61,7 +61,8 @@ export interface OrderRequestFields {
   neededBy: string | null;
 }
 
-export type FieldErrors = Partial<Record<keyof OrderRequestFields, string>>;
+/** Messages per field. `items` is the item list on links that have one. */
+export type FieldErrors = Partial<Record<keyof OrderRequestFields | "items", string>>;
 
 type Checked = { ok: true; value: OrderRequestFields & { neededBy: string } } | { ok: false; errors: FieldErrors };
 
@@ -111,4 +112,71 @@ export function checkOrderRequest(input: unknown, { today, standardDate }: { tod
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { requestId, customerName, phone, item, details, speed: speed!, neededBy } };
+}
+
+// ---- Items with prices (migration 0014) ----
+
+/** An item on a link, as the business set it up. */
+export interface LinkItem {
+  id: string;
+  name: string;
+  price_minor: number;
+}
+
+/** One picked item with the link's own price. */
+export interface PricedLine {
+  name: string;
+  price_minor: number;
+  quantity: number;
+}
+
+export const MAX_QUANTITY = 20;
+
+type Priced = { ok: true; lines: PricedLine[]; itemsMinor: number } | { ok: false; error: string };
+
+/**
+ * Prices what the customer picked, using the link's items and prices. Prices sent by the page are
+ * never used, so a changed page can't lower them. `picks` is [{ id, quantity }, …].
+ */
+export function priceOrder(linkItems: LinkItem[], picks: unknown): Priced {
+  const list = Array.isArray(picks) ? picks : [];
+  const lines: PricedLine[] = [];
+
+  for (const item of linkItems) {
+    const pick = list.find((p) => typeof p === "object" && p !== null && (p as { id?: unknown }).id === item.id) as { quantity?: unknown } | undefined;
+    const quantity = pick?.quantity;
+    if (quantity === undefined || quantity === 0) continue;
+    if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) {
+      return { ok: false, error: `Pick between 1 and ${MAX_QUANTITY} of each` };
+    }
+    lines.push({ name: item.name, price_minor: item.price_minor, quantity });
+  }
+
+  if (lines.length === 0) return { ok: false, error: "Pick at least one item" };
+  return { ok: true, lines, itemsMinor: lines.reduce((sum, line) => sum + line.price_minor * line.quantity, 0) };
+}
+
+/** A short name for the order from its items: "2 × Jollof, Kelewele", cut to fit the item field. */
+export function itemsSummary(lines: PricedLine[]): string {
+  const summary = lines.map((line) => (line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name)).join(", ");
+  return summary.length <= LINK_LIMITS.item ? summary : `${summary.slice(0, LINK_LIMITS.item - 1).trimEnd()}…`;
+}
+
+interface AmountsInput {
+  /** The picked items' total, or null on a link without items. */
+  itemsMinor: number | null;
+  speed: "standard" | "rush";
+  rushFeeMinor: number | null;
+  /** The business's pay to book amount, or null if it doesn't ask for one. */
+  depositMinor: number | null;
+}
+
+/**
+ * The order's total (items plus the rush fee for Sooner), and what the customer pays up front:
+ * the pay to book amount, but never more than the total.
+ */
+export function orderAmounts({ itemsMinor, speed, rushFeeMinor, depositMinor }: AmountsInput): { totalMinor: number | null; payNowMinor: number | null } {
+  const totalMinor = itemsMinor === null ? null : itemsMinor + (speed === "rush" ? (rushFeeMinor ?? 0) : 0);
+  const payNowMinor = depositMinor === null || totalMinor === null ? depositMinor : Math.min(depositMinor, totalMinor);
+  return { totalMinor, payNowMinor };
 }

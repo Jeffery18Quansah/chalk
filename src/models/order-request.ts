@@ -1,3 +1,4 @@
+import type { PricedLine } from "../../supabase/functions/_shared/order-link-rules";
 import type { OrderSpeed } from "./order";
 
 /** One row of order_requests: an order a customer sent through the order link, waiting to be accepted. */
@@ -17,4 +18,8 @@ export interface OrderRequestModel {
   outcome: "accepted" | "declined" | null;
   order_id: string | null;
   payment_status: "none" | "pending" | "paid";
+  /** What the customer picked on a link with items, priced by the server (migration 0014). */
+  items: PricedLine[] | null;
+  /** The items plus the rush fee. Becomes the order price when accepted. */
+  total_minor: number | null;
 }

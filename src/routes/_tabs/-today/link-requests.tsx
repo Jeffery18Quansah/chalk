@@ -84,6 +84,25 @@ export default function LinkRequests({ itemWord }: LinkRequestsInterface) {
               )}
             </div>
 
+            {request.items && request.items.length > 0 && (
+              <ul className="mt-3 grid gap-1 text-sm">
+                {request.items.map((line, index) => (
+                  <li key={index} className="flex justify-between gap-3">
+                    <span className="min-w-0 break-words">
+                      {line.quantity} × {line.name}
+                    </span>
+                    <span className="shrink-0 tabular-nums">{formatMoney(line.price_minor * line.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {request.total_minor !== null && (
+              <p className="mt-2 flex justify-between gap-3 border-t border-line pt-2 text-sm font-semibold">
+                <span>Total{request.rush_fee_minor !== null ? " (with rush fee)" : ""}</span>
+                <span className="tabular-nums">{formatMoney(request.total_minor)}</span>
+              </p>
+            )}
+
             {request.details && <p className="mt-3 line-clamp-3 text-sm break-words whitespace-pre-line">{request.details}</p>}
 
             <dl className="mt-3 grid gap-1 text-sm">

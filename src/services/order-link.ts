@@ -16,7 +16,9 @@ export async function getOrderLinkService(token: string): Promise<OrderLinkInfoM
   const res = await fetch(`${functionUrl}?token=${encodeURIComponent(token)}`, { headers });
   if (res.status === 404) throw new LinkOffError();
   if (!res.ok) throw new Error("Couldn't open this order page.");
-  return res.json();
+  const info: OrderLinkInfoModel = await res.json();
+  // A server from before items existed sends no list: treat that as a link without items.
+  return { ...info, link: { ...info.link, items: info.link.items ?? [] } };
 }
 
 /** Sends the order. Network failures throw; everything the server says comes back as a result. */

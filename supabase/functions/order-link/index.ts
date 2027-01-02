@@ -9,7 +9,8 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { depositReference, placeholderEmail, requestIdFromReference, returnAddress } from "../_shared/deposit-rules.ts";
-import { checkOrderRequest, linkIsOpen, linkStandardDate } from "../_shared/order-link-rules.ts";
+import { checkOrderRequest, itemsSummary, linkIsOpen, linkStandardDate, orderAmounts, priceOrder } from "../_shared/order-link-rules.ts";
+import type { FieldErrors, LinkItem } from "../_shared/order-link-rules.ts";
 import { preflight, reply } from "../_shared/http.ts";
 import { checkDeposit } from "../_shared/deposit.ts";
 import { notifyOwner } from "../_shared/notify.ts";
@@ -45,6 +46,7 @@ interface OrderLink {
   is_main: boolean;
   is_on: boolean;
   ends_on: string | null;
+  items: LinkItem[];
   profile: LinkProfile;
 }
 
@@ -56,7 +58,7 @@ async function loadLink(db: SupabaseClient, token: string): Promise<OrderLink | 
   if (!/^[A-Za-z0-9]{16,64}$/.test(token)) return null;
   const { data, error } = await db
     .from("order_links")
-    .select(`title, description, photo_paths, is_main, is_on, ends_on, profile:profiles!inner(${profileColumns})`)
+    .select(`title, description, photo_paths, is_main, is_on, ends_on, items, profile:profiles!inner(${profileColumns})`)
     .eq("token", token)
     .maybeSingle<OrderLink>();
   if (error) {
@@ -167,7 +169,7 @@ Deno.serve(async (req) => {
     if (!linkIsOpen(link, today)) return reply(404, { error: "link_off" });
     return reply(200, {
       // The main link is for any order, so it shows no name of its own.
-      link: { title: link.is_main ? null : link.title, description: link.description, photoUrls: await photoUrlsFor(db, link.photo_paths) },
+      link: { title: link.is_main ? null : link.title, description: link.description, photoUrls: await photoUrlsFor(db, link.photo_paths), items: link.items },
       businessName: profile.business_name,
       itemWord: profile.item_word,
       detailsLabel: profile.details_label,
@@ -199,9 +201,20 @@ Deno.serve(async (req) => {
   if (typeof body.website === "string" && body.website.trim() !== "") return reply(200, { result: "sent" });
 
   const standardDate = await standardDateFor(db, profile, today);
-  const checked = checkOrderRequest(body, { today, standardDate });
-  if (!checked.ok) return reply(400, { error: "invalid", fields: checked.errors });
+  // A link with items: price what was picked from the link's own prices, and name the order after it.
+  const priced = link.items.length > 0 ? priceOrder(link.items, body.items) : null;
+  const checked = checkOrderRequest(priced?.ok ? { ...body, item: itemsSummary(priced.lines) } : body, { today, standardDate });
+  const fields: FieldErrors = checked.ok ? {} : { ...checked.errors };
+  if (priced) delete fields.item; // the item list replaces "What would you like?"
+  if (priced && !priced.ok) fields.items = priced.error;
+  if (!checked.ok || Object.keys(fields).length > 0) return reply(400, { error: "invalid", fields });
   const request = checked.value;
+  const { totalMinor, payNowMinor } = orderAmounts({
+    itemsMinor: priced?.ok ? priced.itemsMinor : null,
+    speed: request.speed,
+    rushFeeMinor: profile.rush_fee_minor,
+    depositMinor: profile.deposit_minor,
+  });
   const subaccount = await payoutFor(db, profile);
   const label = `${request.customerName}: ${request.item || profile.item_word}`.slice(0, 100);
 
@@ -225,7 +238,7 @@ Deno.serve(async (req) => {
   if ((await countSince(db, profile.owner_id, senderHash)) >= PER_SENDER_PER_HOUR) return reply(429, { error: "too_many" });
   if ((await countSince(db, profile.owner_id)) >= PER_BUSINESS_PER_HOUR) return reply(429, { error: "too_many" });
 
-  const paysOnline = Boolean(subaccount && profile.deposit_minor);
+  const paysOnline = Boolean(subaccount && payNowMinor);
   const { error } = await db.from("order_requests").insert({
     id: request.requestId,
     owner_id: profile.owner_id,
@@ -235,7 +248,9 @@ Deno.serve(async (req) => {
     details: request.details || null,
     speed: request.speed,
     needed_by: request.neededBy,
-    deposit_minor: profile.deposit_minor,
+    deposit_minor: payNowMinor,
+    items: priced?.ok ? priced.lines : null,
+    total_minor: totalMinor,
     rush_fee_minor: request.speed === "rush" ? profile.rush_fee_minor : null,
     sender_hash: senderHash,
     // Hidden from the business until the deposit is paid.
@@ -245,7 +260,7 @@ Deno.serve(async (req) => {
   if (error && error.code !== "23505") return reply(500, { error: "try_again" });
 
   if (paysOnline) {
-    const url = await startPayment(db, req, token, request.requestId, profile.deposit_minor!, subaccount!, label);
+    const url = await startPayment(db, req, token, request.requestId, payNowMinor!, subaccount!, label);
     return url ? reply(200, { result: "pay", url }) : reply(502, { error: "try_again" });
   }
 

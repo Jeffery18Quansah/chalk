@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkOrderRequest, linkIsOpen, linkStandardDate } from "../../supabase/functions/_shared/order-link-rules";
+import { checkOrderRequest, itemsSummary, linkIsOpen, linkStandardDate, orderAmounts, priceOrder } from "../../supabase/functions/_shared/order-link-rules";
 import { readyByChoices } from "./due-dates";
 
 import type { Weekday } from "@/models/profile";
@@ -92,5 +92,70 @@ describe("linkIsOpen", () => {
 
   it("is closed when turned off", () => {
     expect(linkIsOpen({ is_on: false, ends_on: null }, today)).toBe(false);
+  });
+});
+
+describe("priceOrder", () => {
+  const items = [
+    { id: "a", name: "Jollof", price_minor: 3000 },
+    { id: "b", name: "Kelewele", price_minor: 1500 },
+  ];
+
+  it("prices picks with the link's own prices, in the link's order", () => {
+    const priced = priceOrder(items, [
+      { id: "b", quantity: 1, price_minor: 1 },
+      { id: "a", quantity: 2 },
+    ]);
+    expect(priced).toEqual({
+      ok: true,
+      lines: [
+        { name: "Jollof", price_minor: 3000, quantity: 2 },
+        { name: "Kelewele", price_minor: 1500, quantity: 1 },
+      ],
+      itemsMinor: 7500,
+    });
+  });
+
+  it("ignores items that aren't on the link, and zero quantities", () => {
+    expect(priceOrder(items, [{ id: "zzz", quantity: 3 }, { id: "a", quantity: 0 }])).toEqual({ ok: false, error: "Pick at least one item" });
+    expect(priceOrder(items, "nonsense")).toEqual({ ok: false, error: "Pick at least one item" });
+  });
+
+  it.each([-1, 1.5, 21, "2"])("refuses a quantity of %s", (quantity) => {
+    expect(priceOrder(items, [{ id: "a", quantity }]).ok).toBe(false);
+  });
+});
+
+describe("itemsSummary", () => {
+  it("names each item, with how many when more than one", () => {
+    expect(
+      itemsSummary([
+        { name: "Jollof", price_minor: 3000, quantity: 2 },
+        { name: "Kelewele", price_minor: 1500, quantity: 1 },
+      ]),
+    ).toBe("2 × Jollof, Kelewele");
+  });
+
+  it("fits the 120-letter item field", () => {
+    const lines = Array.from({ length: 10 }, (_, i) => ({ name: `Very long item name number ${i}`, price_minor: 100, quantity: 1 }));
+    const summary = itemsSummary(lines);
+    expect(summary.length).toBeLessThanOrEqual(120);
+    expect(summary.endsWith("…")).toBe(true);
+  });
+});
+
+describe("orderAmounts", () => {
+  it("adds the rush fee only for Sooner", () => {
+    expect(orderAmounts({ itemsMinor: 7500, speed: "rush", rushFeeMinor: 2000, depositMinor: null })).toEqual({ totalMinor: 9500, payNowMinor: null });
+    expect(orderAmounts({ itemsMinor: 7500, speed: "standard", rushFeeMinor: 2000, depositMinor: null })).toEqual({ totalMinor: 7500, payNowMinor: null });
+  });
+
+  it("never asks to pay more than the total up front", () => {
+    expect(orderAmounts({ itemsMinor: 3000, speed: "standard", rushFeeMinor: null, depositMinor: 5000 }).payNowMinor).toBe(3000);
+    expect(orderAmounts({ itemsMinor: 30000, speed: "standard", rushFeeMinor: null, depositMinor: 5000 }).payNowMinor).toBe(5000);
+  });
+
+  it("keeps the pay to book amount on links without items", () => {
+    expect(orderAmounts({ itemsMinor: null, speed: "rush", rushFeeMinor: 2000, depositMinor: 5000 })).toEqual({ totalMinor: null, payNowMinor: 5000 });
   });
 });
