@@ -28,7 +28,7 @@ export default function OrderLinkSection({ profile, deposit, rushFee, onDepositC
         </span>
         <span className="min-w-0 flex-1">
           <b className="block font-semibold">Your order links</b>
-          <small className="block text-sm text-ink-soft">Add, share, turn on or off</small>
+          <small className="block text-sm text-ink-soft">Make and share links for customers to order</small>
         </span>
         <CaretRightIcon size={18} className="shrink-0 text-ink-faint" aria-hidden="true" />
       </Link>
@@ -53,7 +53,7 @@ export default function OrderLinkSection({ profile, deposit, rushFee, onDepositC
           error={errors.rushFee}
         />
       </div>
-      <p className="mt-2 text-sm text-ink-soft">The same on every link. Leave empty to not show them.</p>
+      <p className="mt-2 text-sm text-ink-soft">These apply to all your links. Leave empty if you don't charge them.</p>
 
       <PayoutAccount hasDeposit={Boolean(profile.deposit_minor)} />
     </section>

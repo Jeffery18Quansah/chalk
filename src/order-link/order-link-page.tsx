@@ -88,7 +88,7 @@ export default function OrderLinkPage() {
         const reference = new URLSearchParams(window.location.search).get("reference");
         if (reference) checkPayment(info, reference);
         else {
-          // A promo link names what it is for, so start "What would you like?" with that.
+          // A named link says what it is for, so start "What would you like?" with that.
           setDraft({ ...emptyDraft, item: info.link.title ?? "" });
           setPage({ state: "form", info });
         }

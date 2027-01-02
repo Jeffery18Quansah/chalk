@@ -20,7 +20,7 @@ export const Route = createFileRoute("/links/")({
   component: LinksPage,
 });
 
-/** Every order link: the main one and one per promo or status post. Opened from the Today header. */
+/** Every order link: the main one and any others the business makes. Opened from the Today header. */
 function LinksPage() {
   // hooks
   const { data: profile } = useProfile();
@@ -49,7 +49,7 @@ function LinksPage() {
       {
         onSuccess: () => {
           if (on) haptic("success");
-          toast(on ? "Link is on" : "Link is off", { description: on ? "Customers can send orders through it." : "It stops working until you turn it on again." });
+          toast(on ? "Link is on" : "Link is off", { description: on ? "Customers can order with it." : "Customers can't use it until you switch it back on." });
         },
         onError: (error) => {
           haptic("warning");
@@ -87,7 +87,7 @@ function LinksPage() {
 
       <main className="flex-1 px-6 pb-10">
         <p className="leading-relaxed text-ink-soft">
-          Share a link in your story or status. Customers send their order, and you accept it before it's added. Add one for each promo.
+          Put a link in your status. Customers tap it to send you an order, and you accept it. You can make separate links for different things, like a new style or this week's menu.
         </p>
 
         {links.isPending ? (
@@ -99,7 +99,7 @@ function LinksPage() {
         ) : links.isError ? (
           <ErrorPanel title="Couldn't load your links." onRetry={() => void links.refetch()} />
         ) : links.data.length === 0 ? (
-          <EmptyState illustration={<NoOrdersIllustration />} title="No links yet" line="Add a link, then share it with customers." action={addButton} />
+          <EmptyState illustration={<NoOrdersIllustration />} title="No links yet" line="Add a link to share with customers." action={addButton} />
         ) : (
           <>
             <ul className="mt-6 grid gap-3">
@@ -120,9 +120,9 @@ function LinksPage() {
         )}
 
         <p className="mt-8 text-sm leading-relaxed text-ink-soft">
-          The pay to book amount and rush fee are the same on every link.{" "}
+          Pay to book and Rush fee are the same for all links.{" "}
           <Link to={paths.settings} className="font-semibold text-brand-text underline underline-offset-2">
-            Change them in Settings
+            Set them in Settings
           </Link>
           .
         </p>

@@ -6,7 +6,7 @@ import { z } from "zod";
  */
 export const orderLinkFormSchema = (today: string, isMain: boolean) =>
   z.object({
-    title: isMain ? z.string() : z.string().trim().min(1, "Give the link a name, like “December promo”").max(60, "At most 60 letters"),
+    title: isMain ? z.string() : z.string().trim().min(1, "Give the link a name").max(60, "At most 60 letters"),
     description: z
       .string()
       .trim()
@@ -18,5 +18,5 @@ export const orderLinkFormSchema = (today: string, isMain: boolean) =>
           .string()
           .transform((text) => (text === "" ? null : text))
           .refine((date) => date === null || /^\d{4}-\d{2}-\d{2}$/.test(date), "Pick a day")
-          .refine((date) => date === null || date >= today, "Pick today or a later day"),
+          .refine((date) => date === null || date >= today, "Pick today or later"),
   });

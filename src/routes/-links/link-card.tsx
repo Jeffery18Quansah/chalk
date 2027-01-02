@@ -25,7 +25,7 @@ interface LinkCardInterface {
 function statusText(link: OrderLinkModel, today: string): string {
   if (!link.is_on) return "Off";
   if (link.ends_on && link.ends_on < today) return `Ended ${longDate(link.ends_on)}`;
-  if (link.ends_on) return `On until ${longDate(link.ends_on)}`;
+  if (link.ends_on) return `On · ends ${longDate(link.ends_on)}`;
   return "On";
 }
 
@@ -93,7 +93,7 @@ export default function LinkCard({ link, today, coverUrl, businessName, turning,
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
           <Button variant="secondary" size="sm" className="bg-page" onClick={copy}>
             <CopySimpleIcon size={18} aria-hidden="true" />
-            Copy
+            Copy link
           </Button>
           {"share" in navigator ? (
             <Button variant="secondary" size="sm" className="bg-page" onClick={share}>
@@ -107,7 +107,7 @@ export default function LinkCard({ link, today, coverUrl, businessName, turning,
           )}
         </div>
       ) : (
-        link.is_on && <p className="mt-3 text-sm text-ink-soft">Its last day has passed. Change the last day to use it again.</p>
+        link.is_on && <p className="mt-3 text-sm text-ink-soft">This link has ended. Open it and change the end date to use it again.</p>
       )}
     </li>
   );

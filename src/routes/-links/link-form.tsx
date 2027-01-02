@@ -131,7 +131,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
         onError: () => haptic("warning"),
         onSuccess: () => {
           haptic("success");
-          toast.success(link ? "Changes saved" : "Link added", { description: link ? undefined : "It's on. Share it from your links." });
+          toast.success(link ? "Changes saved" : "Link added", { description: link ? undefined : "Tap Share to send it to customers." });
           leave();
         },
       },
@@ -142,7 +142,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
     if (!link) return;
     deleteLink.mutate(link, {
       onSuccess: () => {
-        toast("Link deleted", { description: "It no longer works. Orders from it are still in your list." });
+        toast("Link deleted", { description: "Orders you already have are still there." });
         leave();
       },
       onError: (error) => {
@@ -158,22 +158,22 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
         <button type="button" onClick={leave} aria-label="Back" className="grid size-11 place-items-center rounded-full">
           <CaretLeftIcon size={24} aria-hidden="true" />
         </button>
-        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">{isMain ? "Main link" : link ? "Edit link" : "Add link"}</h1>
+        <h1 className="font-display text-[22px] font-bold tracking-[-0.02em]">{isMain ? "Main link" : link ? "Edit link" : "New link"}</h1>
       </header>
 
       <main className="flex-1 px-6 pb-10">
         <PhotoPicker photos={pickerPhotos} busy={photoBusy} error={photoError} note={photoNote} onPick={pickPhotos} onRemove={removePhoto} />
-        <p className="mt-2 text-sm text-ink-soft">Customers see these at the top of the link, e.g. the clothes in your promo.</p>
+        <p className="mt-2 text-sm text-ink-soft">Customers see these photos when they open the link.</p>
 
         {isMain ? (
           <p className="mt-6 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
-            Your main link is for any order. It has no name or last day, and it can't be deleted.
+            This is your link for any order. It can't be deleted.
           </p>
         ) : (
           <TextField
             id="title"
-            label="Name"
-            placeholder="December Ankara set"
+            label="Link name"
+            placeholder="e.g. Kente tops"
             value={draft.title}
             onChange={(value) => update("title", value)}
             error={errors.title}
@@ -184,8 +184,8 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
 
         <TextField
           id="description"
-          label="What to tell customers (optional)"
-          placeholder="Prices, sizes, how long it takes…"
+          label="Message to customers (optional)"
+          placeholder="e.g. GH₵250 each. Sizes S to XL."
           value={draft.description}
           onChange={(value) => update("description", value)}
           error={errors.description}
@@ -196,7 +196,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
           <>
             <TextField
               id="ends-on"
-              label="Last day (optional)"
+              label="End date (optional)"
               type="date"
               min={today}
               value={draft.endsOn}
@@ -204,10 +204,10 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
               error={errors.endsOn}
             />
             <div className="mt-2 flex items-center justify-between gap-3">
-              <p className="text-sm text-ink-soft">{draft.endsOn ? "The link turns off by itself after this day." : "No last day: it stays on until you turn it off."}</p>
+              <p className="text-sm text-ink-soft">{draft.endsOn ? "The link closes after this day." : "No end date. It stays on until you switch it off."}</p>
               {draft.endsOn && (
                 <button type="button" onClick={() => update("endsOn", "")} className="h-11 shrink-0 font-semibold text-brand-text">
-                  No last day
+                  Remove date
                 </button>
               )}
             </div>
@@ -238,7 +238,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete this link?"
-        description="It stops working straight away. Orders that came through it stay in your list."
+        description="Customers won't be able to use it. Orders you already have stay."
         confirmLabel="Delete link"
         onConfirm={remove}
       />
