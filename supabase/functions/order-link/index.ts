@@ -29,8 +29,6 @@ interface LinkProfile {
   working_days: (0 | 1 | 2 | 3 | 4 | 5 | 6)[];
   max_per_day: number | null;
   timezone: string;
-  deposit_minor: number | null;
-  rush_fee_minor: number | null;
   theme: string;
 }
 
@@ -47,10 +45,13 @@ interface OrderLink {
   is_on: boolean;
   ends_on: string | null;
   items: LinkItem[];
+  /** This link's own amounts (migration 0015). */
+  deposit_minor: number | null;
+  rush_fee_minor: number | null;
   profile: LinkProfile;
 }
 
-const profileColumns = "owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor, theme";
+const profileColumns = "owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, theme";
 
 /** The link for a token, whether or not it is open. Null when no link has it, "error" when the database couldn't be read. */
 async function loadLink(db: SupabaseClient, token: string): Promise<OrderLink | null | "error"> {
@@ -58,7 +59,7 @@ async function loadLink(db: SupabaseClient, token: string): Promise<OrderLink | 
   if (!/^[A-Za-z0-9]{16,64}$/.test(token)) return null;
   const { data, error } = await db
     .from("order_links")
-    .select(`title, description, photo_paths, is_main, is_on, ends_on, items, profile:profiles!inner(${profileColumns})`)
+    .select(`title, description, photo_paths, is_main, is_on, ends_on, items, deposit_minor, rush_fee_minor, profile:profiles!inner(${profileColumns})`)
     .eq("token", token)
     .maybeSingle<OrderLink>();
   if (error) {
@@ -102,10 +103,10 @@ async function countSince(db: SupabaseClient, ownerId: string, senderHash?: stri
   return count ?? 0;
 }
 
-/** The business's payout account, if deposits can be paid online. */
-async function payoutFor(db: SupabaseClient, profile: LinkProfile): Promise<string | null> {
-  if (!profile.deposit_minor) return null;
-  const { data } = await db.from("payout_accounts").select("subaccount_code").eq("owner_id", profile.owner_id).maybeSingle();
+/** The business's payout account, if this link's pay to book amount can be paid online. */
+async function payoutFor(db: SupabaseClient, link: OrderLink): Promise<string | null> {
+  if (!link.deposit_minor) return null;
+  const { data } = await db.from("payout_accounts").select("subaccount_code").eq("owner_id", link.profile.owner_id).maybeSingle();
   return data?.subaccount_code ?? null;
 }
 
@@ -176,9 +177,9 @@ Deno.serve(async (req) => {
       usualDays: profile.usual_days,
       today,
       standardDate: await standardDateFor(db, profile, today),
-      depositMinor: profile.deposit_minor,
-      rushFeeMinor: profile.rush_fee_minor,
-      paysOnline: Boolean(await payoutFor(db, profile)),
+      depositMinor: link.deposit_minor,
+      rushFeeMinor: link.rush_fee_minor,
+      paysOnline: Boolean(await payoutFor(db, link)),
       theme: profile.theme,
     });
   }
@@ -212,10 +213,10 @@ Deno.serve(async (req) => {
   const { totalMinor, payNowMinor } = orderAmounts({
     itemsMinor: priced?.ok ? priced.itemsMinor : null,
     speed: request.speed,
-    rushFeeMinor: profile.rush_fee_minor,
-    depositMinor: profile.deposit_minor,
+    rushFeeMinor: link.rush_fee_minor,
+    depositMinor: link.deposit_minor,
   });
-  const subaccount = await payoutFor(db, profile);
+  const subaccount = await payoutFor(db, link);
   const label = `${request.customerName}: ${request.item || profile.item_word}`.slice(0, 100);
 
   // Already stored (a double tap, a retry after a lost reply, or "Pay now" again after leaving Paystack).
@@ -251,7 +252,7 @@ Deno.serve(async (req) => {
     deposit_minor: payNowMinor,
     items: priced?.ok ? priced.lines : null,
     total_minor: totalMinor,
-    rush_fee_minor: request.speed === "rush" ? profile.rush_fee_minor : null,
+    rush_fee_minor: request.speed === "rush" ? link.rush_fee_minor : null,
     sender_hash: senderHash,
     // Hidden from the business until the deposit is paid.
     payment_status: paysOnline ? "pending" : "none",

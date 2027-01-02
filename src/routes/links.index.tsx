@@ -120,9 +120,9 @@ function LinksPage() {
         )}
 
         <p className="mt-8 text-sm leading-relaxed text-ink-soft">
-          Pay to book and Rush fee are the same for all links.{" "}
+          Customers who pay in the app pay into the account in Settings.{" "}
           <Link to={paths.settings} className="font-semibold text-brand-text underline underline-offset-2">
-            Set them in Settings
+            Open Settings
           </Link>
           .
         </p>

@@ -63,9 +63,12 @@ export interface OrderLinkModel {
   ends_on: string | null;
   /** Items with prices customers pick from (migration 0014). */
   items: LinkItem[];
+  /** What customers pay up front to book, and the extra for Sooner, on this link (migration 0015). Null: none. */
+  deposit_minor: number | null;
+  rush_fee_minor: number | null;
   created_at: string;
   updated_at: string;
 }
 
 /** What the business can change on a link. */
-export type OrderLinkChanges = Pick<OrderLinkModel, "title" | "description" | "ends_on" | "photo_paths" | "items">;
+export type OrderLinkChanges = Pick<OrderLinkModel, "title" | "description" | "ends_on" | "photo_paths" | "items" | "deposit_minor" | "rush_fee_minor">;

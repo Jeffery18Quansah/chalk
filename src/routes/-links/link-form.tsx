@@ -3,7 +3,7 @@ import { CaretLeftIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useDeleteOrderLink, usePhotoUrls, useSaveOrderLink } from "@/hooks";
+import { useDeleteOrderLink, usePayoutAccount, usePhotoUrls, useSaveOrderLink } from "@/hooks";
 import PhotoPicker from "@/components/order-form/photo-picker";
 import TextField from "@/components/order-form/text-field";
 import { MAX_LINK_ITEMS, orderLinkFormSchema } from "@/schemas/order-link";
@@ -21,6 +21,8 @@ interface LinkFormInterface {
   profile: ProfileModel;
   /** The link being edited. Leave out to add a new one. */
   link?: OrderLinkModel;
+  /** A new link's starting amounts: the main link's. */
+  startingAmounts?: Pick<OrderLinkModel, "deposit_minor" | "rush_fee_minor">;
 }
 
 interface DraftItem {
@@ -34,13 +36,15 @@ interface Draft {
   description: string;
   endsOn: string;
   items: DraftItem[];
+  deposit: string;
+  rushFee: string;
 }
 
 /** A photo on the form: one already saved (its storage path), or a new one waiting to upload. */
 type FormPhoto = { key: string; path: string } | { key: string; blob: Blob; url: string };
 
 /** Add link and Edit link. Everything typed stays on screen if saving fails. */
-export default function LinkForm({ profile, link }: LinkFormInterface) {
+export default function LinkForm({ profile, link, startingAmounts }: LinkFormInterface) {
   // variables
   const isMain = link?.is_main ?? false;
   const today = todayIn(profile.timezone);
@@ -51,6 +55,8 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
     description: link?.description ?? "",
     endsOn: link?.ends_on ?? "",
     items: (link?.items ?? []).map((item) => ({ id: item.id, name: item.name, price: minorToInputText(item.price_minor) })),
+    deposit: minorToInputText((link ?? startingAmounts)?.deposit_minor ?? null),
+    rushFee: minorToInputText((link ?? startingAmounts)?.rush_fee_minor ?? null),
   });
   const [photos, setPhotos] = useState<FormPhoto[]>(() => (link?.photo_paths ?? []).map((path) => ({ key: path, path })));
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -61,6 +67,7 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
 
   // hooks
   const savedPhotoUrls = usePhotoUrls(link?.photo_paths ?? []);
+  const payoutAccount = usePayoutAccount();
   const latestPhotos = useRef(photos);
   const saveLink = useSaveOrderLink();
   const deleteLink = useDeleteOrderLink();
@@ -155,6 +162,8 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
           description: form.description,
           ends_on: form.endsOn,
           items: form.items.map((item) => ({ id: item.id, name: item.name, price_minor: item.price })),
+          deposit_minor: form.deposit,
+          rush_fee_minor: form.rushFee,
         },
         photos: photos.map((photo) => ("path" in photo ? photo.path : photo.blob)),
       },
@@ -275,6 +284,38 @@ export default function LinkForm({ profile, link }: LinkFormInterface) {
               <PlusIcon size={18} weight="bold" aria-hidden="true" />
               {draft.items.length === 0 ? "Add items" : "Add another item"}
             </button>
+          )}
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-[15px] font-semibold">Payments (optional)</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              id="deposit"
+              label="Pay to book (GH₵)"
+              inputMode="decimal"
+              placeholder="None"
+              value={draft.deposit}
+              onChange={(value) => update("deposit", value)}
+              error={errors.deposit}
+            />
+            <TextField
+              id="rush-fee"
+              label="Rush fee (GH₵)"
+              inputMode="decimal"
+              placeholder="None"
+              value={draft.rushFee}
+              onChange={(value) => update("rushFee", value)}
+              error={errors.rushFee}
+            />
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            Pay to book is what customers pay up front. The rush fee is added when they need it sooner. Leave empty if you don't charge it.
+          </p>
+          {draft.deposit.trim() !== "" && payoutAccount.isSuccess && !payoutAccount.data && (
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Customers will be told you'll share how to pay. To let them pay in the app, add your account in Settings.
+            </p>
           )}
         </section>
 

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { haptic } from "@/lib/haptics";
 
 interface PayoutAccountInterface {
-  /** A deposit amount is set, so customers will be asked to pay online once an account is saved. */
+  /** At least one link has a pay to book amount, so customers are asked to pay once an account is saved. */
   hasDeposit: boolean;
 }
 
@@ -81,7 +81,7 @@ export default function PayoutAccount({ hasDeposit }: PayoutAccountInterface) {
       <p className="text-sm text-ink-soft">
         {saved.bank_name} · ending {saved.account_last4}
       </p>
-      {!hasDeposit && <p className="mt-3 text-sm font-semibold text-late">Set an amount in Pay to book above, or customers won't be asked to pay.</p>}
+      {!hasDeposit && <p className="mt-3 text-sm font-semibold text-late">None of your links has a Pay to book amount, so customers won't be asked to pay. Set one on a link.</p>}
 
       {confirmRemove ? (
         <div role="alert" className="mt-4 rounded-input bg-late-soft p-4 text-late">

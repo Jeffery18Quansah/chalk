@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { requireProfile } from "@/lib/guards";
-import { useProfile } from "@/hooks";
+import { useOrderLinks, useProfile } from "@/hooks";
 
 import LinkForm from "./-links/link-form";
 
@@ -13,9 +13,12 @@ export const Route = createFileRoute("/links/new")({
 function AddLinkPage() {
   // hooks
   const { data: profile } = useProfile();
+  const links = useOrderLinks();
 
-  // The guard has already loaded the profile, so this only waits on the very first frame.
-  if (!profile) return null;
+  // The guard has already loaded the profile. Wait for the links too, for the main link's amounts.
+  if (!profile || links.isPending) return null;
 
-  return <LinkForm profile={profile} />;
+  // If the links couldn't load, the new link simply starts with no amounts.
+  const main = links.data?.find((link) => link.is_main);
+  return <LinkForm profile={profile} startingAmounts={main} />;
 }

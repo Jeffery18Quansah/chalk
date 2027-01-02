@@ -6,7 +6,7 @@ import { linkIsOpen } from "../../../supabase/functions/_shared/order-link-rules
 import type { OrderLinkModel } from "@/models/order-link";
 import { Button } from "@/components/ui/button";
 import { orderLinkUrl } from "@/lib/order-link";
-import { longDate } from "@/lib/format";
+import { formatMoney, longDate } from "@/lib/format";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { paths } from "@/paths";
@@ -62,9 +62,15 @@ export default function LinkCard({ link, today, coverUrl, businessName, turning,
           </span>
           <span className="min-w-0">
             <b className="block truncate font-semibold">{name}</b>
-            {(link.is_main || link.items.length > 0) && (
+            {(link.is_main || link.items.length > 0 || Boolean(link.deposit_minor)) && (
               <small className="block text-sm text-ink-soft">
-                {[link.is_main && "For any order", link.items.length > 0 && `${link.items.length} ${link.items.length === 1 ? "item" : "items"} with prices`].filter(Boolean).join(" · ")}
+                {[
+                  link.is_main && "For any order",
+                  link.items.length > 0 && `${link.items.length} ${link.items.length === 1 ? "item" : "items"} with prices`,
+                  link.deposit_minor !== null && link.deposit_minor > 0 && `${formatMoney(link.deposit_minor)} to book`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
             )}
             <small className={cn("mt-0.5 flex items-center gap-1.5 text-sm font-semibold", open ? "text-brand-text" : "text-ink-soft")}>

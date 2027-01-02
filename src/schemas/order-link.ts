@@ -14,6 +14,16 @@ const price = z.string().transform((text, ctx) => {
   return minor;
 });
 
+// An amount in cedis, saved as pesewas. Empty means none.
+const optionalMoney = z.string().transform((text, ctx) => {
+  const minor = parseMoneyToMinor(text);
+  if (minor === undefined) {
+    ctx.addIssue({ code: "custom", message: "Enter an amount like 50 or 12.50" });
+    return z.NEVER;
+  }
+  return minor;
+});
+
 const linkItem = z.object({
   id: z.string(),
   name: z.string().trim().min(1, "Enter the item").max(40, "At most 40 letters"),
@@ -40,4 +50,6 @@ export const orderLinkFormSchema = (today: string, isMain: boolean) =>
           .refine((date) => date === null || /^\d{4}-\d{2}-\d{2}$/.test(date), "Pick a day")
           .refine((date) => date === null || date >= today, "Pick today or later"),
     items: z.array(linkItem).max(MAX_LINK_ITEMS, `At most ${MAX_LINK_ITEMS} items`),
+    deposit: optionalMoney,
+    rushFee: optionalMoney,
   });
