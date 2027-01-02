@@ -284,7 +284,6 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
 
       <OrderLinkSection
         profile={profile}
-        dirty={dirty}
         deposit={draft.deposit}
         rushFee={draft.rushFee}
         onDepositChange={(value) => update("deposit", value)}

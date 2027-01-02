@@ -45,6 +45,11 @@ export function linkStandardDate({ today, usualDays, workingDays, counts, maxPer
 
 export const LINK_LIMITS = { name: 80, item: 120, details: 1000 } as const;
 
+/** Whether customers can use a link today: it's on, and its end date (if any) hasn't passed. */
+export function linkIsOpen(link: { is_on: boolean; ends_on: string | null }, today: string): boolean {
+  return link.is_on && (link.ends_on === null || today <= link.ends_on);
+}
+
 export interface OrderRequestFields {
   requestId: string;
   customerName: string;

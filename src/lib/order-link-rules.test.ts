@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkOrderRequest, linkStandardDate } from "../../supabase/functions/_shared/order-link-rules";
+import { checkOrderRequest, linkIsOpen, linkStandardDate } from "../../supabase/functions/_shared/order-link-rules";
 import { readyByChoices } from "./due-dates";
 
 import type { Weekday } from "@/models/profile";
@@ -75,5 +75,22 @@ describe("checkOrderRequest", () => {
   it("refuses text that is too long", () => {
     const result = checkOrderRequest({ ...good, customerName: "A".repeat(81), details: "x".repeat(1001) }, dates);
     expect(!result.ok && Object.keys(result.errors).sort()).toEqual(["customerName", "details"]);
+  });
+});
+
+describe("linkIsOpen", () => {
+  const today = "2027-01-01";
+
+  it("is open when on with no end date", () => {
+    expect(linkIsOpen({ is_on: true, ends_on: null }, today)).toBe(true);
+  });
+
+  it("stays open through its last day, then closes", () => {
+    expect(linkIsOpen({ is_on: true, ends_on: today }, today)).toBe(true);
+    expect(linkIsOpen({ is_on: true, ends_on: "2026-12-31" }, today)).toBe(false);
+  });
+
+  it("is closed when turned off", () => {
+    expect(linkIsOpen({ is_on: false, ends_on: null }, today)).toBe(false);
   });
 });

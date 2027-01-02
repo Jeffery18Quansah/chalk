@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { PlusIcon } from "@phosphor-icons/react";
+import { LinkSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 
 import { AllClearIllustration, NoOrdersIllustration } from "@/components/illustrations";
@@ -67,7 +67,16 @@ function TodayPage() {
         <div className="relative mx-auto max-w-md">
           <div className="flex h-11 items-center justify-between">
             <ChalkLogo className="-ml-1 h-10" />
-            <AddOrderButton onBrand />
+            <div className="flex items-center gap-2.5">
+              <Link
+                to={paths.links.list}
+                aria-label="Order links"
+                className="grid size-11 place-items-center rounded-full bg-white/15 text-white transition-transform duration-150 focus-visible:outline-white active:scale-90"
+              >
+                <LinkSimpleIcon size={22} weight="bold" aria-hidden="true" />
+              </Link>
+              <AddOrderButton onBrand />
+            </div>
           </div>
           {openOrders.isPending ? (
             <div aria-hidden="true" className="mt-6 h-10 w-2/3 animate-pulse rounded-full bg-white/15" />

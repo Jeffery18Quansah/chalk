@@ -17,6 +17,7 @@ export interface ProfileModel {
   evening_hour: number;
   evening_nudge: boolean;
   timezone: string;
+  /** Not used any more: links live in order_links (migration 0013). */
   order_link_token: string | null;
   /** Shown on the order link. Null means not shown. */
   deposit_minor: number | null;

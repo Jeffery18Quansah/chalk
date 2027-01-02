@@ -1,4 +1,5 @@
 // The customer order link (/o/<token>). Anyone with the link can call this, so it:
+// - only answers for a link that is on and hasn't passed its end date (migration 0013);
 // - only ever returns the business's public details, never orders or requests;
 // - checks every field again here, whatever the page already checked;
 // - limits how many requests one sender, and one business, can receive in an hour;
@@ -8,7 +9,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { depositReference, placeholderEmail, requestIdFromReference, returnAddress } from "../_shared/deposit-rules.ts";
-import { checkOrderRequest, linkStandardDate } from "../_shared/order-link-rules.ts";
+import { checkOrderRequest, linkIsOpen, linkStandardDate } from "../_shared/order-link-rules.ts";
 import { preflight, reply } from "../_shared/http.ts";
 import { checkDeposit } from "../_shared/deposit.ts";
 import { notifyOwner } from "../_shared/notify.ts";
@@ -36,21 +37,42 @@ function todayIn(timezone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-/** The business for a link token, null when no business has it, or "error" when the database couldn't be read. */
-async function loadProfile(db: SupabaseClient, token: string): Promise<LinkProfile | null | "error"> {
-  // Tokens are made by the app: 22 letters and digits. Anything else can't match, so skip the lookup.
+/** One of the business's order links (migration 0013), with the business it belongs to. */
+interface OrderLink {
+  title: string;
+  description: string | null;
+  photo_paths: string[];
+  is_main: boolean;
+  is_on: boolean;
+  ends_on: string | null;
+  profile: LinkProfile;
+}
+
+const profileColumns = "owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor, theme";
+
+/** The link for a token, whether or not it is open. Null when no link has it, "error" when the database couldn't be read. */
+async function loadLink(db: SupabaseClient, token: string): Promise<OrderLink | null | "error"> {
+  // Tokens are random letters and digits. Anything else can't match, so skip the lookup.
   if (!/^[A-Za-z0-9]{16,64}$/.test(token)) return null;
   const { data, error } = await db
-    .from("profiles")
-    .select("owner_id, business_name, item_word, details_label, usual_days, working_days, max_per_day, timezone, deposit_minor, rush_fee_minor, theme")
-    .eq("order_link_token", token)
-    .maybeSingle<LinkProfile>();
+    .from("order_links")
+    .select(`title, description, photo_paths, is_main, is_on, ends_on, profile:profiles!inner(${profileColumns})`)
+    .eq("token", token)
+    .maybeSingle<OrderLink>();
   if (error) {
     // Not "link is off": a server problem must not look like the business turned their link off.
-    console.error("Could not read the profile for an order link", error.message);
+    console.error("Could not read an order link", error.message);
     return "error";
   }
   return data;
+}
+
+/** Short-lived addresses for the link's photos, which sit in the private photo bucket. */
+async function photoUrlsFor(db: SupabaseClient, paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
+  const { data, error } = await db.storage.from("order-photos").createSignedUrls(paths, 6 * 60 * 60);
+  if (error) return []; // the page still works without its photos
+  return data.flatMap((item) => (item.signedUrl ? [item.signedUrl] : []));
 }
 
 async function standardDateFor(db: SupabaseClient, profile: LinkProfile, today: string): Promise<string> {
@@ -123,11 +145,13 @@ Deno.serve(async (req) => {
 
   if (req.method === "GET") {
     const params = new URL(req.url).searchParams;
-    const profile = await loadProfile(db, params.get("token") ?? "");
-    if (profile === "error") return reply(503, { error: "try_again" });
-    if (!profile) return reply(404, { error: "link_off" });
+    const link = await loadLink(db, params.get("token") ?? "");
+    if (link === "error") return reply(503, { error: "try_again" });
+    if (!link) return reply(404, { error: "link_off" });
+    const { profile } = link;
+    const today = todayIn(profile.timezone);
 
-    // ---- Back from Paystack: did the deposit go through? ----
+    // ---- Back from Paystack (answered even if the link closed since: they may already have paid): did the deposit go through? ----
     const reference = params.get("reference");
     if (reference) {
       const requestId = requestIdFromReference(reference);
@@ -140,8 +164,10 @@ Deno.serve(async (req) => {
     }
 
     // ---- The page opening: what to show the customer ----
-    const today = todayIn(profile.timezone);
+    if (!linkIsOpen(link, today)) return reply(404, { error: "link_off" });
     return reply(200, {
+      // The main link is for any order, so it shows no name of its own.
+      link: { title: link.is_main ? null : link.title, description: link.description, photoUrls: await photoUrlsFor(db, link.photo_paths) },
       businessName: profile.business_name,
       itemWord: profile.item_word,
       detailsLabel: profile.details_label,
@@ -162,14 +188,16 @@ Deno.serve(async (req) => {
   if (!body || typeof body !== "object") return reply(400, { error: "bad_request" });
 
   const token = typeof body.token === "string" ? body.token : "";
-  const profile = await loadProfile(db, token);
-  if (profile === "error") return reply(503, { error: "try_again" });
-  if (!profile) return reply(404, { error: "link_off" });
+  const link = await loadLink(db, token);
+  if (link === "error") return reply(503, { error: "try_again" });
+  if (!link) return reply(404, { error: "link_off" });
+  const { profile } = link;
+  const today = todayIn(profile.timezone);
+  if (!linkIsOpen(link, today)) return reply(404, { error: "link_off" });
 
   // A hidden field people never see. Bots fill it in; pretend it worked and keep nothing.
   if (typeof body.website === "string" && body.website.trim() !== "") return reply(200, { result: "sent" });
 
-  const today = todayIn(profile.timezone);
   const standardDate = await standardDateFor(db, profile, today);
   const checked = checkOrderRequest(body, { today, standardDate });
   if (!checked.ok) return reply(400, { error: "invalid", fields: checked.errors });

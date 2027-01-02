@@ -2,6 +2,13 @@ import type { FieldErrors, OrderRequestFields } from "../../supabase/functions/_
 
 /** What the order link shows a customer. Only public details: never orders or requests. */
 export interface OrderLinkInfoModel {
+  link: {
+    /** The link's own name, e.g. "December Ankara set". Null on the main link. */
+    title: string | null;
+    description: string | null;
+    /** Short-lived addresses for its photos. */
+    photoUrls: string[];
+  };
   businessName: string | null;
   itemWord: string;
   detailsLabel: string;
@@ -35,3 +42,24 @@ export type SendOrderResult =
 export type PaymentCheckResult = { result: "paid" | "pending" | "failed"; requestId: string; neededBy: string } | { result: "unknown" };
 
 export type { FieldErrors };
+
+/** One row of order_links (migration 0013): a link the business shares. */
+export interface OrderLinkModel {
+  id: string;
+  owner_id: string;
+  /** The part after /o/ in the address. */
+  token: string;
+  title: string;
+  description: string | null;
+  photo_paths: string[];
+  /** The main link is for any order. It can't be deleted and has no end date. */
+  is_main: boolean;
+  is_on: boolean;
+  /** The last day customers can use it. Null: no end. */
+  ends_on: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** What the business can change on a link. */
+export type OrderLinkChanges = Pick<OrderLinkModel, "title" | "description" | "ends_on" | "photo_paths">;

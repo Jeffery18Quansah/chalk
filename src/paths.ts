@@ -13,5 +13,10 @@ export const paths = {
     detailRoute: "/orders/$orderId",
     editRoute: "/orders/$orderId/edit",
   },
+  links: {
+    list: "/links",
+    add: "/links/new",
+    editRoute: "/links/$linkId",
+  },
   settings: "/settings",
 } as const;

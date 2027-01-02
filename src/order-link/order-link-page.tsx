@@ -87,7 +87,11 @@ export default function OrderLinkPage() {
         // Paystack sends the customer back with ?reference=… after paying (or giving up).
         const reference = new URLSearchParams(window.location.search).get("reference");
         if (reference) checkPayment(info, reference);
-        else setPage({ state: "form", info });
+        else {
+          // A promo link names what it is for, so start "What would you like?" with that.
+          setDraft({ ...emptyDraft, item: info.link.title ?? "" });
+          setPage({ state: "form", info });
+        }
       })
       .catch((error: unknown) => setPage({ state: error instanceof LinkOffError ? "link_off" : "load_failed" }));
   }
@@ -188,9 +192,11 @@ export default function OrderLinkPage() {
 
   const sendAnother = () => {
     requestId.current = crypto.randomUUID();
-    setDraft(emptyDraft);
     setErrors({});
-    if (page.state === "sent") setPage({ state: "form", info: page.info });
+    if (page.state === "sent") {
+      setDraft({ ...emptyDraft, item: page.info.link.title ?? "" });
+      setPage({ state: "form", info: page.info });
+    }
   };
 
   const backToForm = (info: OrderLinkInfoModel) => {
@@ -301,9 +307,19 @@ export default function OrderLinkPage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="bg-brand px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-8 text-white">
-        <h1 className="type-headline">{info.businessName ? `Order from ${info.businessName}` : "Send your order"}</h1>
+        {info.link.title ? (
+          <>
+            {info.businessName && <p className="text-sm font-semibold text-white/80">{info.businessName}</p>}
+            <h1 className="type-headline mt-1 break-words">{info.link.title}</h1>
+          </>
+        ) : (
+          <h1 className="type-headline">{info.businessName ? `Order from ${info.businessName}` : "Send your order"}</h1>
+        )}
+        {info.link.description && <p className="mt-3 leading-relaxed break-words whitespace-pre-line">{info.link.description}</p>}
         <p className="mt-2 text-white/85">{info.paysOnline && deposit ? `Send your details and pay ${deposit} to book your order.` : `Send your details. ${business} will confirm.`}</p>
       </header>
+
+      {info.link.photoUrls.length > 0 && <LinkPhotos urls={info.link.photoUrls} title={info.link.title ?? business} />}
 
       <form
         ref={formRef}
@@ -433,5 +449,27 @@ export default function OrderLinkPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+interface LinkPhotosInterface {
+  urls: string[];
+  title: string;
+}
+
+/** The link's photos under the header: one fills the width, more scroll sideways. */
+function LinkPhotos({ urls, title }: LinkPhotosInterface) {
+  if (urls.length === 1) {
+    return <img src={urls[0]} alt={title} className="mx-6 mt-6 aspect-[4/3] w-[calc(100%-48px)] rounded-card bg-surface object-cover" />;
+  }
+
+  return (
+    <ul className="flex snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 pt-6 [scrollbar-width:none]" aria-label="Photos">
+      {urls.map((url, index) => (
+        <li key={url} className="w-[70%] shrink-0 snap-start">
+          <img src={url} alt={`${title}, photo ${index + 1}`} className="aspect-[4/5] w-full rounded-card bg-surface object-cover" />
+        </li>
+      ))}
+    </ul>
   );
 }

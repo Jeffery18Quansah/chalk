@@ -15,6 +15,9 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
 import { Route as TabsOrdersRouteImport } from './routes/_tabs/orders'
 import { Route as TabsSettingsRouteImport } from './routes/_tabs/settings'
+import { Route as LinksIndexRouteImport } from './routes/links.index'
+import { Route as LinksLinkIdRouteImport } from './routes/links.$linkId'
+import { Route as LinksNewRouteImport } from './routes/links.new'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders.$orderId'
 import { Route as OrdersNewRouteImport } from './routes/orders.new'
 import { Route as OrdersOrderIdEditRouteImport } from './routes/orders.$orderId_.edit'
@@ -48,6 +51,21 @@ const TabsSettingsRoute = TabsSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => TabsRouteRoute,
 } as any)
+const LinksIndexRoute = LinksIndexRouteImport.update({
+  id: '/links/',
+  path: '/links/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinksLinkIdRoute = LinksLinkIdRouteImport.update({
+  id: '/links/$linkId',
+  path: '/links/$linkId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinksNewRoute = LinksNewRouteImport.update({
+  id: '/links/new',
+  path: '/links/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
   id: '/orders/$orderId',
   path: '/orders/$orderId',
@@ -70,8 +88,11 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/orders': typeof TabsOrdersRoute
   '/settings': typeof TabsSettingsRoute
+  '/links/$linkId': typeof LinksLinkIdRoute
+  '/links/new': typeof LinksNewRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
+  '/links/': typeof LinksIndexRoute
   '/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -79,9 +100,12 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/orders': typeof TabsOrdersRoute
   '/settings': typeof TabsSettingsRoute
+  '/links/$linkId': typeof LinksLinkIdRoute
+  '/links/new': typeof LinksNewRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
   '/': typeof TabsIndexRoute
+  '/links': typeof LinksIndexRoute
   '/orders/$orderId/edit': typeof OrdersOrderIdEditRoute
 }
 export interface FileRoutesById {
@@ -91,9 +115,12 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/_tabs/orders': typeof TabsOrdersRoute
   '/_tabs/settings': typeof TabsSettingsRoute
+  '/links/$linkId': typeof LinksLinkIdRoute
+  '/links/new': typeof LinksNewRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/orders/new': typeof OrdersNewRoute
   '/_tabs/': typeof TabsIndexRoute
+  '/links/': typeof LinksIndexRoute
   '/orders/$orderId_/edit': typeof OrdersOrderIdEditRoute
 }
 export interface FileRouteTypes {
@@ -104,8 +131,11 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/orders'
     | '/settings'
+    | '/links/$linkId'
+    | '/links/new'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/links/'
     | '/orders/$orderId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -113,9 +143,12 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/orders'
     | '/settings'
+    | '/links/$linkId'
+    | '/links/new'
     | '/orders/$orderId'
     | '/orders/new'
     | '/'
+    | '/links'
     | '/orders/$orderId/edit'
   id:
     | '__root__'
@@ -124,9 +157,12 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/_tabs/orders'
     | '/_tabs/settings'
+    | '/links/$linkId'
+    | '/links/new'
     | '/orders/$orderId'
     | '/orders/new'
     | '/_tabs/'
+    | '/links/'
     | '/orders/$orderId_/edit'
   fileRoutesById: FileRoutesById
 }
@@ -134,8 +170,11 @@ export interface RootRouteChildren {
   TabsRouteRoute: typeof TabsRouteRouteWithChildren
   SetupRoute: typeof SetupRoute
   WelcomeRoute: typeof WelcomeRoute
+  LinksLinkIdRoute: typeof LinksLinkIdRoute
+  LinksNewRoute: typeof LinksNewRoute
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   OrdersNewRoute: typeof OrdersNewRoute
+  LinksIndexRoute: typeof LinksIndexRoute
   OrdersOrderIdEditRoute: typeof OrdersOrderIdEditRoute
 }
 
@@ -183,6 +222,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TabsSettingsRouteImport
       parentRoute: typeof TabsRouteRoute
     }
+    '/links/': {
+      id: '/links/'
+      path: '/links'
+      fullPath: '/links/'
+      preLoaderRoute: typeof LinksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/links/$linkId': {
+      id: '/links/$linkId'
+      path: '/links/$linkId'
+      fullPath: '/links/$linkId'
+      preLoaderRoute: typeof LinksLinkIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/links/new': {
+      id: '/links/new'
+      path: '/links/new'
+      fullPath: '/links/new'
+      preLoaderRoute: typeof LinksNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/orders/$orderId': {
       id: '/orders/$orderId'
       path: '/orders/$orderId'
@@ -227,8 +287,11 @@ const rootRouteChildren: RootRouteChildren = {
   TabsRouteRoute: TabsRouteRouteWithChildren,
   SetupRoute: SetupRoute,
   WelcomeRoute: WelcomeRoute,
+  LinksLinkIdRoute: LinksLinkIdRoute,
+  LinksNewRoute: LinksNewRoute,
   OrdersOrderIdRoute: OrdersOrderIdRoute,
   OrdersNewRoute: OrdersNewRoute,
+  LinksIndexRoute: LinksIndexRoute,
   OrdersOrderIdEditRoute: OrdersOrderIdEditRoute,
 }
 export const routeTree = rootRouteImport
