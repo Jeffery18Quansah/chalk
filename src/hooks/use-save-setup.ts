@@ -18,6 +18,7 @@ export const useSaveSetup = () => {
 
       return saveProfileService({
         owner_id: ownerId,
+        trade: trade.id,
         item_word: trade.itemWord,
         details_label: trade.detailsLabel,
         usual_days: form.usualDays,

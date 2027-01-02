@@ -1,5 +1,6 @@
 import type { ProfileModel, Weekday } from "@/models/profile";
 import { requireSupabase } from "@/lib/supabase";
+import type { TradeId } from "@/lib/trades";
 
 /** The signed-in business's profile, or null if signed out or setup was never saved. */
 export async function getProfileService(): Promise<ProfileModel | null> {
@@ -17,6 +18,7 @@ export async function getProfileService(): Promise<ProfileModel | null> {
 
 export interface SaveProfileInput {
   owner_id: string;
+  trade: TradeId;
   item_word: string;
   details_label: string;
   usual_days: number;
@@ -41,7 +43,7 @@ export async function saveProfileService(input: SaveProfileInput): Promise<Profi
 export type ProfileChanges = Partial<
   Pick<
     ProfileModel,
-    "business_name" | "item_word" | "details_label" | "usual_days" | "working_days" | "max_per_day" | "deposit_minor" | "rush_fee_minor" | "morning_hour" | "evening_hour" | "evening_nudge" | "timezone" | "theme" | "ready_text"
+    "business_name" | "trade" | "item_word" | "details_label" | "usual_days" | "working_days" | "max_per_day" | "deposit_minor" | "rush_fee_minor" | "morning_hour" | "evening_hour" | "evening_nudge" | "timezone" | "theme" | "ready_text"
   >
 >;
 

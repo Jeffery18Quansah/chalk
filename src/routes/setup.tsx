@@ -99,10 +99,7 @@ function SetupPage() {
                 key={item.id}
                 selected={isSelected}
                 onClick={() => chooseTrade(item.id)}
-                className={cn(
-                  "grid justify-items-center gap-2 rounded-card px-2.5 pt-3.5 pb-3 text-base",
-                  item.id === "other" && "col-span-2 p-[15px]",
-                )}
+                className={cn("grid justify-items-center gap-2 rounded-card px-2.5 pt-3.5 pb-3 text-base", item.id === "other" && "content-center")}
               >
                 {item.id !== "other" && <TradeDrawing tradeId={item.id} className="size-[62px]" />}
                 {item.label}
@@ -122,7 +119,7 @@ function SetupPage() {
                   onClick={() => setDaysChoice(days)}
                   className="min-h-12 rounded-input py-2 text-[15px] tabular-nums"
                 >
-                  {days} days
+                  {days === 1 ? "1 day" : `${days} days`}
                 </ChoiceButton>
               ))}
               <ChoiceButton

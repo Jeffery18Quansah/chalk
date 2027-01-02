@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { switchTradeWords, trades, type TradeId } from "@/lib/trades";
 import type { ProfileModel, Weekday } from "@/models/profile";
 import TextField from "@/components/order-form/text-field";
 import { settingsFormSchema } from "@/schemas/settings";
@@ -34,6 +35,7 @@ function SettingsPage() {
 
 interface Draft {
   businessName: string;
+  trade: TradeId;
   itemWord: string;
   detailsLabel: string;
   usualDays: string;
@@ -62,6 +64,7 @@ const hours = Array.from({ length: 24 }, (_, hour) => hour);
 function draftFrom(profile: ProfileModel): Draft {
   return {
     businessName: profile.business_name ?? "",
+    trade: profile.trade ?? "other",
     itemWord: profile.item_word,
     detailsLabel: profile.details_label,
     usualDays: String(profile.usual_days),
@@ -103,6 +106,11 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
   // functions
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
 
+  const chooseTrade = (trade: TradeId) => {
+    const words = switchTradeWords(draft.trade, trade, { ...draft, usualDays: Number(draft.usualDays) });
+    setDraft((current) => ({ ...current, trade, itemWord: words.itemWord, detailsLabel: words.detailsLabel, usualDays: String(words.usualDays) }));
+  };
+
   const toggleDay = (day: Weekday) =>
     update("workingDays", draft.workingDays.includes(day) ? draft.workingDays.filter((d) => d !== day) : [...draft.workingDays, day].sort());
 
@@ -116,6 +124,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
     updateProfile.mutate(
       {
         business_name: form.businessName,
+        trade: draft.trade,
         item_word: form.itemWord,
         details_label: form.detailsLabel,
         usual_days: form.usualDays,
@@ -152,6 +161,24 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
           onChange={(value) => update("businessName", value)}
           error={errors.businessName}
         />
+        <fieldset className="mt-6" aria-describedby="trade-help">
+          <legend className="mb-2.5 block text-[15px] font-semibold">What do you make?</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {trades.map((trade) => (
+              <ChoiceButton
+                key={trade.id}
+                selected={draft.trade === trade.id}
+                onClick={() => chooseTrade(trade.id)}
+                className="min-h-11 rounded-input px-2 py-2 text-sm leading-tight"
+              >
+                {trade.label}
+              </ChoiceButton>
+            ))}
+          </div>
+          <p id="trade-help" className="mt-2.5 text-sm text-ink-soft">
+            Sets the words below and the examples on your links. Words you changed yourself stay as they are.
+          </p>
+        </fieldset>
         <TextField
           id="item-word"
           label="Name for an order"

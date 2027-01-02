@@ -46,6 +46,25 @@ export function TradeDrawing({ tradeId, className }: TradeDrawingInterface) {
         </>
       )}
 
+      {tradeId === "food" && (
+        <>
+          <path d="M38 6c-5 6 5 9 0 15M50 4c-5 6 5 9 0 15M62 6c-5 6 5 9 0 15" stroke="#FFB3C6" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d="M16 54c0-17 15-27 34-27s34 10 34 27Z" fill="#E8672B" />
+          <g fill="#FFD23F">
+            <circle cx="33" cy="44" r="3" />
+            <circle cx="52" cy="37" r="3" />
+            <circle cx="66" cy="47" r="3" />
+          </g>
+          <g fill="#4C9A2A">
+            <circle cx="43" cy="49" r="2.6" />
+            <circle cx="60" cy="41" r="2.6" />
+          </g>
+          <path d="M6 52h88c0 25-19 42-44 42S6 77 6 52Z" fill="#7B1E3A" />
+          <path d="M13 66h74" stroke="#FFD23F" strokeWidth="5" />
+          <rect x="33" y="91" width="34" height="9" rx="4.5" fill="#3A2118" />
+        </>
+      )}
+
       {tradeId === "shoes" && (
         <>
           <path d="M8 34c8 6 20 6 28-1l22 21c8 7 34 5 36 22v6H8Z" fill="#A35A2C" />

@@ -14,6 +14,7 @@ import type { ProfileModel } from "@/models/profile";
 import { Button } from "@/components/ui/button";
 import { minorToInputText } from "@/lib/money";
 import { todayIn } from "@/lib/due-dates";
+import { findTrade } from "@/lib/trades";
 import { haptic } from "@/lib/haptics";
 import { paths } from "@/paths";
 
@@ -48,6 +49,7 @@ export default function LinkForm({ profile, link, startingAmounts }: LinkFormInt
   // variables
   const isMain = link?.is_main ?? false;
   const today = todayIn(profile.timezone);
+  const trade = findTrade(profile.trade ?? "other");
 
   // state
   const [draft, setDraft] = useState<Draft>({
@@ -213,7 +215,7 @@ export default function LinkForm({ profile, link, startingAmounts }: LinkFormInt
           <TextField
             id="title"
             label="Link name"
-            placeholder="e.g. Kente tops"
+            placeholder={trade.examples.linkName}
             value={draft.title}
             onChange={(value) => update("title", value)}
             error={errors.title}
@@ -225,7 +227,7 @@ export default function LinkForm({ profile, link, startingAmounts }: LinkFormInt
         <TextField
           id="description"
           label="Message to customers (optional)"
-          placeholder="e.g. GH₵250 each. Sizes S to XL."
+          placeholder={trade.examples.message}
           value={draft.description}
           onChange={(value) => update("description", value)}
           error={errors.description}
@@ -233,7 +235,7 @@ export default function LinkForm({ profile, link, startingAmounts }: LinkFormInt
         />
 
         <section className="mt-8">
-          <h2 className="text-[15px] font-semibold">Items and prices (optional)</h2>
+          <h2 className="text-[15px] font-semibold">{trade.itemsLabel} (optional)</h2>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">
             Add what customers can order, with a price for each. They pick what they want and see the total.
           </p>
@@ -247,7 +249,7 @@ export default function LinkForm({ profile, link, startingAmounts }: LinkFormInt
                     <div className="grid grid-cols-[1fr_104px_44px] items-center gap-2">
                       <input
                         aria-label={`Item ${index + 1}`}
-                        placeholder="Item, e.g. Jollof"
+                        placeholder={trade.examples.item}
                         value={item.name}
                         maxLength={40}
                         autoCapitalize="sentences"

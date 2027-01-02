@@ -1,3 +1,4 @@
+import type { TradeId } from "@/lib/trades";
 import type { ThemeId } from "@/lib/theme";
 
 /** 0 = Sunday … 6 = Saturday, the same numbering as JavaScript's Date.getDay(). */
@@ -7,6 +8,8 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export interface ProfileModel {
   owner_id: string;
   business_name: string | null;
+  /** What the business makes (migration 0016). Sets starting words and examples. */
+  trade: TradeId;
   item_word: string;
   details_label: string;
   usual_days: number;

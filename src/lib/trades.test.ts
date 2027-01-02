@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findTrade, trades } from "./trades";
+import { findTrade, switchTradeWords, trades } from "./trades";
 
 describe("trades", () => {
   it("has one row per trade with a unique id", () => {
@@ -25,5 +25,19 @@ describe("trades", () => {
   it("matches the starting values in the brief", () => {
     expect(findTrade("cakes")).toMatchObject({ itemWord: "Cake order", detailsLabel: "Size, flavour and message", usualDays: 3 });
     expect(findTrade("furniture")).toMatchObject({ usualDays: 14 });
+  });
+
+  it("starts food orders on next-day timings", () => {
+    expect(findTrade("food")).toMatchObject({ itemWord: "Food order", usualDays: 1, dayChoices: [1, 2, 3], itemsLabel: "Menu" });
+  });
+
+  it("moves starting words to the new trade when switching", () => {
+    const words = { itemWord: "Clothes order", detailsLabel: "Size and measurements", usualDays: 5 };
+    expect(switchTradeWords("clothes", "food", words)).toEqual({ itemWord: "Food order", detailsLabel: "Special requests", usualDays: 1 });
+  });
+
+  it("keeps words the business changed themselves when switching", () => {
+    const words = { itemWord: "Kaba order", detailsLabel: "Size and measurements", usualDays: 9 };
+    expect(switchTradeWords("clothes", "cakes", words)).toEqual({ itemWord: "Kaba order", detailsLabel: "Size, flavour and message", usualDays: 9 });
   });
 });
