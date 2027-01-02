@@ -445,18 +445,8 @@ export default function OrderLinkPage() {
             )}
           </fieldset>
 
-          {amounts.totalMinor !== null && (
-            <div className="mt-8 flex items-baseline justify-between gap-4 rounded-card bg-brand-soft px-4 py-3.5">
-              <span className="font-semibold">
-                Total
-                {draft.speed === "rush" && rushFee && <small className="block text-sm font-medium text-ink-soft">Includes {rushFee} rush fee</small>}
-              </span>
-              <b className="font-display text-2xl tabular-nums">{formatMoney(amounts.totalMinor)}</b>
-            </div>
-          )}
-
           {deposit && (
-            <p className={`${amounts.totalMinor !== null ? "mt-3" : "mt-8"} rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft`}>
+            <p className="mt-8 rounded-card bg-surface p-4 text-sm leading-relaxed text-ink-soft">
               {info.paysOnline ? (
                 <>
                   You'll pay <b className="text-ink">{deposit}</b> now by mobile money or card to book your order. {priceNote}
@@ -482,8 +472,17 @@ export default function OrderLinkPage() {
               {problem}
             </p>
           )}
+          {amounts.totalMinor !== null && (
+            <div aria-live="polite" className="flex items-baseline justify-between gap-4">
+              <span className="font-semibold">
+                Total
+                {draft.speed === "rush" && rushFee && <small className="block text-sm font-medium text-ink-soft">Includes {rushFee} rush fee</small>}
+              </span>
+              <b className="font-display text-2xl tabular-nums">{formatMoney(amounts.totalMinor)}</b>
+            </div>
+          )}
           <Button type="submit" className="w-full text-[17px]" disabled={sending || redirecting}>
-            {redirecting ? "Taking you to payment…" : sending ? "Sending…" : info.paysOnline && deposit ? `Pay ${deposit} and send` : "Send order"}
+            {redirecting ? "Taking you to payment…" : sending ? "Sending…" : info.paysOnline && deposit ? `Pay ${deposit} to book` : "Send order"}
           </Button>
           <p className="text-center text-xs text-ink-faint">Orders are kept with Chalk</p>
         </div>
