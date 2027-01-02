@@ -304,7 +304,7 @@ function SettingsForm({ profile }: { profile: ProfileModel }) {
 
       <OrderLinkSection />
 
-      <ThemeSection value={draft.theme} onChange={(theme) => update("theme", theme)} />
+      <ThemeSection tradeId={draft.trade} value={draft.theme} onChange={(theme) => update("theme", theme)} />
 
       <NotificationsSection />
 

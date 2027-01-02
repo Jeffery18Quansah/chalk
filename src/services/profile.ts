@@ -1,6 +1,7 @@
 import type { ProfileModel, Weekday } from "@/models/profile";
 import { requireSupabase } from "@/lib/supabase";
 import type { TradeId } from "@/lib/trades";
+import type { ThemeId } from "@/lib/theme";
 
 /** The signed-in business's profile, or null if signed out or setup was never saved. */
 export async function getProfileService(): Promise<ProfileModel | null> {
@@ -24,6 +25,7 @@ export interface SaveProfileInput {
   usual_days: number;
   working_days: Weekday[];
   timezone: string;
+  theme: ThemeId;
 }
 
 /** Creates the profile, or overwrites it if an earlier attempt saved but the reply was lost. */

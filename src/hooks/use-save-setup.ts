@@ -23,6 +23,7 @@ export const useSaveSetup = () => {
         details_label: trade.detailsLabel,
         usual_days: form.usualDays,
         working_days: trade.workingDays,
+        theme: trade.themes[0],
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Accra",
       });
     },

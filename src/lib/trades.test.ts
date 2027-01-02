@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { findTrade, switchTradeWords, trades } from "./trades";
+import { themes } from "./theme";
 
 describe("trades", () => {
   it("has one row per trade with a unique id", () => {
@@ -25,6 +26,14 @@ describe("trades", () => {
   it("matches the starting values in the brief", () => {
     expect(findTrade("cakes")).toMatchObject({ itemWord: "Cake order", detailsLabel: "Size, flavour and message", usualDays: 3 });
     expect(findTrade("furniture")).toMatchObject({ usualDays: 14 });
+  });
+
+  it("suggests three different, existing colours for every trade", () => {
+    const themeIds: string[] = themes.map((theme) => theme.id);
+    for (const trade of trades) {
+      expect(new Set(trade.themes).size).toBe(3);
+      for (const id of trade.themes) expect(themeIds).toContain(id);
+    }
   });
 
   it("starts food orders on next-day timings", () => {

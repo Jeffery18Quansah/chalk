@@ -209,6 +209,198 @@ html[data-theme="berry"] {
   }
 }
 
+/* Cocoa: chocolate and pink. */
+html[data-theme="cocoa"] {
+  --brand: #5c2e1f;
+  --brand-deep: #391d13;
+  --chalk: #ffb8cc;
+  --page: #ffffff;
+  --surface: #f9f4f2;
+  --ink: #1f110c;
+  --ink-soft: #5c4943;
+  --ink-faint: #68564f;
+  --line: #ecdcd7;
+  --brand-text: #5c2e1f;
+  --brand-soft: #f7e6e1;
+  --action: #5c2e1f;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="cocoa"] {
+    --page: #180f0b;
+    --surface: #281a16;
+    --ink: #f9f1ee;
+    --ink-soft: #d5c3bd;
+    --ink-faint: #b2a09a;
+    --line: #412c25;
+    --brand-text: #ffb8cc;
+    --brand-soft: #431e28;
+    --action: #ffb8cc;
+    --action-ink: #1a0a0e;
+  }
+}
+
+/* Pistachio: green and peach. */
+html[data-theme="pistachio"] {
+  --brand: #1c5f50;
+  --brand-deep: #113b32;
+  --chalk: #ffc9a8;
+  --page: #ffffff;
+  --surface: #f2f9f8;
+  --ink: #0c1f1b;
+  --ink-soft: #435c56;
+  --ink-faint: #4f6863;
+  --line: #d7ece8;
+  --brand-text: #1c5f50;
+  --brand-soft: #e1f7f2;
+  --action: #1c5f50;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="pistachio"] {
+    --page: #0b1815;
+    --surface: #162824;
+    --ink: #eef9f6;
+    --ink-soft: #bdd5d0;
+    --ink-faint: #9ab2ac;
+    --line: #25413b;
+    --brand-text: #ffc9a8;
+    --brand-soft: #432c1e;
+    --action: #ffc9a8;
+    --action-ink: #1a100a;
+  }
+}
+
+/* Pepper: red and lime. */
+html[data-theme="pepper"] {
+  --brand: #9e1b1b;
+  --brand-deep: #621111;
+  --chalk: #d4f07a;
+  --page: #ffffff;
+  --surface: #f9f2f2;
+  --ink: #1f0c0c;
+  --ink-soft: #5c4343;
+  --ink-faint: #684f4f;
+  --line: #ecd7d7;
+  --brand-text: #9e1b1b;
+  --brand-soft: #f7e1e1;
+  --action: #9e1b1b;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="pepper"] {
+    --page: #180b0b;
+    --surface: #281616;
+    --ink: #f9eeee;
+    --ink-soft: #d5bdbd;
+    --ink-faint: #b29a9a;
+    --line: #412525;
+    --brand-text: #d4f07a;
+    --brand-soft: #3a431e;
+    --action: #d4f07a;
+    --action-ink: #161a0a;
+  }
+}
+
+/* Leaf: green and tomato. */
+html[data-theme="leaf"] {
+  --brand: #2f5d1e;
+  --brand-deep: #1d3a13;
+  --chalk: #ffa27a;
+  --page: #ffffff;
+  --surface: #f4f9f2;
+  --ink: #111f0c;
+  --ink-soft: #495c43;
+  --ink-faint: #56684f;
+  --line: #ddecd7;
+  --brand-text: #2f5d1e;
+  --brand-soft: #e7f7e1;
+  --action: #2f5d1e;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="leaf"] {
+    --page: #0f180b;
+    --surface: #1a2816;
+    --ink: #f1f9ee;
+    --ink-soft: #c4d5bd;
+    --ink-faint: #a0b29a;
+    --line: #2d4125;
+    --brand-text: #ffa27a;
+    --brand-soft: #43291e;
+    --action: #ffa27a;
+    --action-ink: #1a0f0a;
+  }
+}
+
+/* Charcoal: grey and orange. */
+html[data-theme="charcoal"] {
+  --brand: #2f3036;
+  --brand-deep: #1d1e21;
+  --chalk: #ffb067;
+  --page: #ffffff;
+  --surface: #f5f5f6;
+  --ink: #141517;
+  --ink-soft: #4d4e51;
+  --ink-faint: #5a5a5e;
+  --line: #e0e1e3;
+  --brand-text: #2f3036;
+  --brand-soft: #eaebee;
+  --action: #2f3036;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="charcoal"] {
+    --page: #111113;
+    --surface: #1d1e20;
+    --ink: #f3f3f4;
+    --ink-soft: #c8c8cb;
+    --ink-faint: #a4a4a8;
+    --line: #313135;
+    --brand-text: #ffb067;
+    --brand-soft: #43301e;
+    --action: #ffb067;
+    --action-ink: #1a120a;
+  }
+}
+
+/* Walnut: brown and sage. */
+html[data-theme="walnut"] {
+  --brand: #4d3522;
+  --brand-deep: #302115;
+  --chalk: #c9e4b0;
+  --page: #ffffff;
+  --surface: #f9f5f2;
+  --ink: #1e150d;
+  --ink-soft: #5a4e44;
+  --ink-faint: #665b51;
+  --line: #ebe1d9;
+  --brand-text: #4d3522;
+  --brand-soft: #f6ebe2;
+  --action: #4d3522;
+  --action-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="walnut"] {
+    --page: #17110c;
+    --surface: #261e17;
+    --ink: #f8f3ef;
+    --ink-soft: #d4c8bf;
+    --ink-faint: #b0a59b;
+    --line: #3f3227;
+    --brand-text: #c9e4b0;
+    --brand-soft: #30431e;
+    --action: #c9e4b0;
+    --action-ink: #121a0a;
+  }
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);

@@ -1,5 +1,5 @@
 // Colour themes. The colours themselves live in src/index.css under html[data-theme="…"].
-// The names must match the check in supabase/migrations/0008_theme.sql.
+// The names must match the check in supabase/migrations/0017_trade_themes.sql.
 
 export const themes = [
   { id: "plum", name: "Plum", mood: "with pink", brand: "#5b2150", chalk: "#ffb3c6" },
@@ -8,6 +8,12 @@ export const themes = [
   { id: "jade", name: "Jade", mood: "with lilac", brand: "#0b5e45", chalk: "#d4c2ff" },
   { id: "rust", name: "Rust", mood: "with sky blue", brand: "#9a3a13", chalk: "#a6d7ff" },
   { id: "berry", name: "Berry", mood: "with cream", brand: "#8a1c4a", chalk: "#ffe1c2" },
+  { id: "cocoa", name: "Cocoa", mood: "with pink", brand: "#5c2e1f", chalk: "#ffb8cc" },
+  { id: "pistachio", name: "Pistachio", mood: "with peach", brand: "#1c5f50", chalk: "#ffc9a8" },
+  { id: "pepper", name: "Pepper", mood: "with lime", brand: "#9e1b1b", chalk: "#d4f07a" },
+  { id: "leaf", name: "Leaf", mood: "with tomato", brand: "#2f5d1e", chalk: "#ffa27a" },
+  { id: "charcoal", name: "Charcoal", mood: "with orange", brand: "#2f3036", chalk: "#ffb067" },
+  { id: "walnut", name: "Walnut", mood: "with sage", brand: "#4d3522", chalk: "#c9e4b0" },
 ] as const;
 
 export type ThemeId = (typeof themes)[number]["id"];

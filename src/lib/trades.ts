@@ -1,4 +1,5 @@
 import type { Weekday } from "@/models/profile";
+import type { ThemeId } from "@/lib/theme";
 
 export const everyDay: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
@@ -15,6 +16,8 @@ export interface Trade {
   itemsLabel: string;
   /** Examples shown in empty fields on the link form. */
   examples: { linkName: string; message: string; item: string };
+  /** Three colours that suit the trade, shown first in Settings. Setup starts with the first. */
+  themes: [ThemeId, ThemeId, ThemeId];
 }
 
 export type TradeId = Trade["id"];
@@ -34,6 +37,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Styles and prices",
     examples: { linkName: "e.g. Kente tops", message: "e.g. Sizes S to XL.", item: "Style, e.g. Kaba and slit" },
+    themes: ["plum", "indigo", "jade"],
   },
   {
     id: "cakes",
@@ -45,6 +49,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Cakes and prices",
     examples: { linkName: "e.g. Birthday cakes", message: "e.g. Tell us the name to write on the cake.", item: "Cake, e.g. Chocolate, 8 inch" },
+    themes: ["berry", "cocoa", "pistachio"],
   },
   {
     id: "food",
@@ -56,6 +61,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Menu",
     examples: { linkName: "e.g. Friday lunch", message: "e.g. Order by 10am for lunch the same day.", item: "Dish, e.g. Jollof and chicken" },
+    themes: ["pepper", "rust", "leaf"],
   },
   {
     id: "shoes",
@@ -67,6 +73,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Styles and prices",
     examples: { linkName: "e.g. Leather slippers", message: "e.g. Sizes 38 to 46.", item: "Style, e.g. Men's sandals" },
+    themes: ["charcoal", "indigo", "rust"],
   },
   {
     id: "furniture",
@@ -78,6 +85,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Pieces and prices",
     examples: { linkName: "e.g. Dining sets", message: "e.g. We deliver in Accra.", item: "Piece, e.g. 6-seater table" },
+    themes: ["walnut", "lagoon", "jade"],
   },
   {
     id: "other",
@@ -89,6 +97,7 @@ export const trades: Trade[] = [
     workingDays: everyDay,
     itemsLabel: "Items and prices",
     examples: { linkName: "e.g. December orders", message: "e.g. Tell us anything we should know.", item: "Item, e.g. Small box" },
+    themes: ["plum", "lagoon", "indigo"],
   },
 ];
 
